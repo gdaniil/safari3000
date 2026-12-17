@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Локальные копии настроек (UserDefaults не наблюдаемы); сеттеры пишут в хранилище и уведомляют делегата.
+/// Local copies of settings (UserDefaults isn't observable); setters write to storage and notify the delegate.
 @MainActor
 final class SettingsViewModel: ObservableObject {
     @Published var showGroupName: Bool { didSet { if showGroupName != oldValue { AppSettings.showGroupNameNearCursor = showGroupName; notify() } } }
@@ -23,7 +23,7 @@ final class SettingsViewModel: ObservableObject {
         }
     }
 
-    /// Перечитывает значения из UserDefaults (без обратной записи и уведомлений за счёт проверки oldValue).
+    /// Re-reads values from UserDefaults (the oldValue check avoids writing back and notifying).
     func reload() {
         showGroupName = AppSettings.showGroupNameNearCursor
         readPicker = Safari3000Settings.readPickerWhenSidebarClosed

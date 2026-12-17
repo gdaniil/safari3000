@@ -1,8 +1,8 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Глобальная горячая клавиша через Carbon RegisterEventHotKey: отдельных разрешений не требует.
-/// Регистрируется только пока Safari активен, чтобы не перехватывать комбинацию в других приложениях.
+/// Global hotkey via Carbon RegisterEventHotKey: needs no extra permissions.
+/// Registered only while Safari is active, so other apps keep the shortcut.
 @MainActor
 final class GlobalHotKey {
     private(set) var keyCode: UInt32
@@ -21,7 +21,7 @@ final class GlobalHotKey {
         self.init(keyCode: shortcut.keyCode, modifiers: shortcut.carbonModifiers, action: action)
     }
 
-    /// Меняет комбинацию; если она была зарегистрирована, перерегистрирует с новой (обработчик остаётся).
+    /// Changes the shortcut; if it was registered, re-registers with the new one (the handler stays).
     @discardableResult
     func update(_ shortcut: KeyboardShortcut) -> Bool {
         let wasRegistered = isRegistered
@@ -62,7 +62,7 @@ final class GlobalHotKey {
     }
 }
 
-/// Комбинация клавиш в терминах Carbon (виртуальный код + модификаторы).
+/// A key combination in Carbon terms (virtual key code + modifiers).
 struct KeyboardShortcut: Codable, Equatable, Sendable {
     var keyCode: UInt32
     var carbonModifiers: UInt32
@@ -78,7 +78,7 @@ struct KeyboardShortcut: Codable, Equatable, Sendable {
         self.carbonModifiers = carbonModifiers
     }
 
-    /// Из события keyDown. nil, если нет ни одного из ⌃⌥⌘ (чтобы не перехватывать обычные клавиши).
+    /// From a keyDown event. nil if none of ⌃⌥⌘ is held (so ordinary keys aren't captured).
     init?(event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         guard !flags.isDisjoint(with: [.control, .option, .command]) else { return nil }
@@ -90,7 +90,7 @@ struct KeyboardShortcut: Codable, Equatable, Sendable {
         self.init(keyCode: UInt32(event.keyCode), carbonModifiers: UInt32(modifiers))
     }
 
-    /// Например «⌃⌥⌘T».
+    /// For example "⌃⌥⌘T".
     var display: String {
         var result = ""
         if carbonModifiers & UInt32(controlKey) != 0 { result += "⌃" }
@@ -115,7 +115,7 @@ struct KeyboardShortcut: Codable, Equatable, Sendable {
         return "Key \(keyCode)"
     }
 
-    /// Символ клавиши в текущей раскладке без модификаторов.
+    /// The key's character in the current keyboard layout, without modifiers.
     private static func translate(keyCode: UInt32) -> String? {
         guard let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
               let raw = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return nil }

@@ -3,7 +3,7 @@ import ApplicationServices
 import CoreGraphics
 import Foundation
 
-/// Разрешения, которые нужны приложению для работы.
+/// Permissions the app needs to work.
 enum AppPermission: CaseIterable, Identifiable {
     case safariControl
     case inputMonitoring
@@ -17,7 +17,7 @@ enum AppPermission: CaseIterable, Identifiable {
         }
     }
 
-    /// Одна короткая строка: зачем нужно разрешение.
+    /// One short line: why the permission is needed.
     var purpose: String {
         switch self {
         case .safariControl: "Reads Safari tab groups and switches them"
@@ -25,7 +25,7 @@ enum AppPermission: CaseIterable, Identifiable {
         }
     }
 
-    /// Название SF Symbol.
+    /// SF Symbol name.
     var systemImage: String {
         switch self {
         case .safariControl: "safari"
@@ -47,7 +47,7 @@ enum AppPermission: CaseIterable, Identifiable {
         }
     }
 
-    /// Открывает нужный экран «Конфиденциальность и безопасность». Для Input Monitoring сначала запрашивает доступ.
+    /// Opens the right Privacy & Security page. For Input Monitoring, requests access first.
     @MainActor
     func openSystemSettings() {
         let anchor: String
@@ -64,7 +64,7 @@ enum AppPermission: CaseIterable, Identifiable {
     }
 }
 
-/// Текущее состояние разрешений для SwiftUI. Публикует изменения только когда значение реально поменялось.
+/// Current permission state for SwiftUI. Publishes changes only when a value actually changed.
 @MainActor
 final class PermissionStatusModel: ObservableObject {
     static let shared = PermissionStatusModel()
@@ -85,7 +85,7 @@ final class PermissionStatusModel: ObservableObject {
         if next != granted { granted = next }
     }
 
-    /// Увеличивает счётчик клиентов опроса; таймер работает, пока счётчик больше нуля.
+    /// Increments the polling client count; the timer runs while the count is above zero.
     func beginPolling() {
         pollingClients += 1
         refresh()

@@ -58,8 +58,8 @@ private func observerCallback(_ proxy: CGEventTapProxy, _ type: CGEventType, _ e
     let state = Unmanaged<ObserverState>.fromOpaque(info).takeUnretainedValue()
     if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
         MainActor.assumeIsolated {
-            // Таймаут (медленный обработчик) не повод просить пользователя нажимать Resume:
-            // включаем tap обратно и продолжаем. Отключение пользователем — по-старому.
+            // A timeout (slow handler) is no reason to ask the user to press Resume:
+            // turn the tap back on and carry on. A user-disabled tap is handled as before.
             if state.persistent, type == .tapDisabledByTimeout, let tap = state.tap {
                 CGEvent.tapEnable(tap: tap, enable: true)
                 if CGEvent.tapIsEnabled(tap: tap) {
@@ -102,7 +102,7 @@ private func observeScroll(phase: NSEvent.Phase, location: CGPoint, x: Double, y
 
     guard state.calibrationRawX == nil, !state.persistent || !state.actionQueued else { return }
     if normalizedPhase == .began {
-        // Окно под указателем определяется по запросу в начале жеста, без фонового опроса.
+        // The window under the pointer is looked up on demand at gesture start, with no background polling.
         state.region = nil
         state.recognizer.reset()
         state.initialInside = false

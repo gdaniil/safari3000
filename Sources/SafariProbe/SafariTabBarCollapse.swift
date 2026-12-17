@@ -2,8 +2,8 @@ import AppKit
 import ApplicationServices
 import GestureCore
 
-/// Вертикальная колонка вкладок Safari и её разделитель в окне.
-/// Путь: окно -> единственный AXSplitGroup -> TabBar (AXOpaqueProviderGroup) и AXSplitter рядом с его правым краем.
+/// Safari's vertical tab column and its divider in a window.
+/// Path: window -> the only AXSplitGroup -> TabBar (AXOpaqueProviderGroup) and the AXSplitter next to its right edge.
 struct SafariTabBarLayout {
     let window: AXUIElement
     let windowFrame: CGRect
@@ -35,7 +35,7 @@ enum SafariTabBarSettings {
         set { UserDefaults.standard.set(newValue, forKey: expandedWidthKey) }
     }
 
-    /// Горячая клавиша ⌃⌥⌘T. По умолчанию включена.
+    /// The ⌃⌥⌘T hotkey. On by default.
     static var hotKeyEnabled: Bool {
         get { UserDefaults.standard.object(forKey: hotKeyEnabledKey) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: hotKeyEnabledKey) }
@@ -43,7 +43,7 @@ enum SafariTabBarSettings {
 
     static let shortcutKey = "tabBarShortcut"
 
-    /// Комбинация для сворачивания панели вкладок. По умолчанию ⌃⌥⌘T.
+    /// Shortcut to collapse the tab bar. ⌃⌥⌘T by default.
     static var shortcut: KeyboardShortcut {
         get {
             guard let data = UserDefaults.standard.data(forKey: shortcutKey),
@@ -79,7 +79,7 @@ func inspectSafariTabBarLayout(in window: AXUIElement) -> SafariTabBarLayoutInsp
     guard bars.count == 1, let bar = bars.first, let barFrame = AX.frame(of: bar) else {
         return .unavailable("vertical TabBar not found (is Tab Layout set to Vertical?)")
     }
-    // Разделитель колонки — ближайший к её правому краю. Ширина AXSplitter может быть 0, поэтому frame не обязателен.
+    // The column's divider is the one closest to its right edge. AXSplitter can be 0 wide, so a frame isn't required.
     let splitters = children.filter { AX.role($0) == "AXSplitter" }
     func position(_ element: AXUIElement) -> CGPoint? {
         guard let raw = AX.value(element, kAXPositionAttribute), CFGetTypeID(raw) == AXValueGetTypeID() else { return nil }
@@ -108,9 +108,9 @@ func inspectSafariTabBarLayout(in window: AXUIElement) -> SafariTabBarLayoutInsp
     ))
 }
 
-/// Сворачивает вертикальную колонку вкладок в окне Safari в фокусе до минимальной ширины или разворачивает обратно.
-/// Сначала пробует AXValue разделителя; если Safari его не принял, перетаскивает разделитель синтетическими событиями мыши.
-/// Результат подтверждается повторным чтением ширины TabBar.
+/// Collapses the vertical tab column in the focused Safari window to its minimum width, or expands it back.
+/// Tries the divider's AXValue first; if Safari doesn't accept it, drags the divider with synthetic mouse events.
+/// The result is confirmed by reading the TabBar width again.
 @MainActor
 final class SafariTabBarCollapser {
     private var busy = false
@@ -167,15 +167,15 @@ final class SafariTabBarCollapser {
         }
     }
 
-    /// Возвращает true, если AXValue был принят вызовом (это ещё не подтверждает изменение ширины).
+    /// Returns true if the call accepted the AXValue (this doesn't yet confirm the width changed).
     private func setSplitter(_ layout: SafariTabBarLayout, toWidth width: Double) -> Bool {
         guard let splitter = layout.splitter, layout.splitterSettable, let current = layout.splitterValue else { return false }
         let value = splitterValue(forWidth: width, currentWidth: Double(layout.tabBarFrame.width), currentSplitterValue: current)
         return AXUIElementSetAttributeValue(splitter, kAXValueAttribute as CFString, NSNumber(value: value)) == .success
     }
 
-    /// Перетаскивает разделитель от правого края колонки к целевой ширине и возвращает курсор на место.
-    /// false, если процессу не разрешено отправлять события.
+    /// Drags the divider from the column's right edge to the target width and puts the cursor back.
+    /// false if the process isn't allowed to post events.
     private func dragSplitter(_ layout: SafariTabBarLayout, toWidth width: Double) -> Bool {
         guard CGPreflightPostEventAccess() else { return false }
         let bar = layout.tabBarFrame

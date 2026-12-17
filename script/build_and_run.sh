@@ -9,7 +9,7 @@ esac
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 app_name='safari3000'
-app_version="${APP_VERSION:-0.3.0}"
+app_version="${APP_VERSION:-0.4.0}"
 [[ "$app_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf 'APP_VERSION must be numeric (for example 1.2.3).\n' >&2; exit 64; }
 executable='safari3000'
 bundle_id='com.gdaniil.safari3000'
@@ -64,7 +64,9 @@ cat > "$new_bundle/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 /usr/bin/plutil -lint "$new_bundle/Contents/Info.plist"
-/usr/bin/codesign --force --sign - "$new_bundle"
+source "$root_dir/script/signing_identity.sh"
+sign_identity=$(resolve_signing_identity "$root_dir")
+/usr/bin/codesign --force --timestamp=none --sign "$sign_identity" "$new_bundle"
 /usr/bin/codesign --verify --strict "$new_bundle"
 if [[ -d "$app_bundle" ]]; then mv "$app_bundle" "$staging/previous.app"; fi
 if ! mv "$new_bundle" "$app_bundle"; then

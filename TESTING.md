@@ -1,10 +1,10 @@
-# Проверка
+# Testing
 
-Локальная среда — macOS и Safari 27.3. `swift build` завершился успешно, `swift test` прошёл 4 теста. В процессе Codex получить доступ к AX и создать пассивный поток скролла не удалось. В пользовательском Terminal AX-доступ к Safari подтверждён. При активном окне обе команды перехода доступны. `--step next` вернул `AXPress=0`, пользователь визуально подтвердил смену группы. Метаданные кнопки выбора группы при этом не изменились. Физические сценарии ещё предстоит проверить.
+Local environment: macOS and Safari 27.3. `swift build` succeeded and `swift test` passed 4 tests. From the Codex process, AX access and a passive scroll stream could not be obtained. From the user's Terminal, AX access to Safari is confirmed. With the window active, both group navigation commands are available. `--step next` returned `AXPress=0`, and the user visually confirmed that the group changed. The group picker button's metadata did not change. Physical scenarios still need to be tested.
 
-## Phase 0. Сборка и диагностика
+## Phase 0. Build and diagnostics
 
-Из корня проекта:
+From the project root:
 
 ```sh
 swift build
@@ -12,98 +12,98 @@ swift test
 .build/debug/safari-probe ax --inspect-front
 ```
 
-Сборка и тесты должны завершиться без ошибок. Для AX откройте Safari с видимым списком вертикальных вкладок и активируйте его в течение пяти секунд после запуска команды. Если инструмент сообщает об отсутствии доступа, выдайте терминалу разрешение только для Safari по инструкции в [README.md](README.md). Сохраните вывод и сопоставьте роли, подписи и границы с видимым окном; не считайте наличие элемента доказательством возможности переключения. Повторите с закрытой панелью и с закладками. Для проверки конкретной точки выполните `.build/debug/safari-probe ax --hit-test` и за три секунды наведите курсор на список вкладок. Повторите над страницей, панелью инструментов и закладками. Не публикуйте вывод без проверки на личные данные.
+The build and tests should finish without errors. For AX, open Safari with the vertical tab list visible and activate it within five seconds of starting the command. If the tool reports missing access, grant the terminal access to Safari only, as described in [README.md](README.md). Save the output and match roles, labels and frames against the visible window; don't take the presence of an element as proof that switching works. Repeat with the sidebar closed and with bookmarks open. To check a specific point, run `.build/debug/safari-probe ax --hit-test` and move the pointer over the tab list within three seconds. Repeat over the page, the toolbar and bookmarks. Don't share the output without checking it for personal data.
 
-## Phase 0. Физический трекпад и Safari
+## Phase 0. Physical trackpad and Safari
 
-1. Откройте Safari, минимум две группы вкладок и вертикальную панель; запишите порядок групп и настройку естественной прокрутки. Убедитесь, что диагностический терминал имеет необходимые разрешения macOS.
-2. Запустите `.build/debug/safari-probe scroll 15`, вернитесь в Safari и в течение 15 секунд проведите двумя пальцами горизонтально в обе стороны над панелью, затем вертикально; повторите над страницей. Запишите положение указателя, физическое направление и поля событий, включая фазы и инерцию. Не включайте в отчёт содержимое страниц.
-3. Вручную переключите группы штатными командами Safari в обоих направлениях. Если `--inspect-front` подтверждает, что переход в выбранном направлении доступен, проверьте отдельно `.build/debug/safari-probe ax --step next` или `--step previous`, активировав нужное окно Safari в течение пяти секунд. Сравните снимки селектора и запишите, какую группу Safari фактически показал после команды. Код успеха AX подтверждает принятие действия, а видимая смена группы подтверждает переход. Проверьте фокус панели и границы списка. Повторите AX-снимок до и после; зафиксируйте, можно ли достоверно определить активное имя и границы именно панели вкладок. Исследуйте доступные действия и команды без предположений об их наличии.
-4. Сдвиньте и измените размер окна и панели, скройте панель, откройте закладки и повторите наблюдение. Отдельно отметьте, можно ли отличить панель от элементов страницы. Публичные события прокрутки сами по себе не доказывают точное число пальцев или тип устройства.
+1. Open Safari with at least two tab groups and the vertical tab list; note the group order and the natural scrolling setting. Make sure the diagnostic terminal has the required macOS permissions.
+2. Run `.build/debug/safari-probe scroll 15`, go back to Safari, and within 15 seconds swipe horizontally with two fingers in both directions over the tab list, then vertically; repeat over the page. Note the pointer position, the physical direction and the event fields, including phases and momentum. Don't include page contents in the report.
+3. Switch groups by hand in both directions with Safari's own commands. If `--inspect-front` confirms that navigation in the chosen direction is available, separately test `.build/debug/safari-probe ax --step next` or `--step previous`, activating the target Safari window within five seconds. Compare picker snapshots and note which group Safari actually showed after the command. An AX success code confirms the action was accepted; a visible group change confirms the switch. Check tab list focus and the list's edges. Repeat the AX snapshot before and after; note whether the active group name and the tab list frame can be determined reliably. Explore the available actions and commands without assuming they exist.
+4. Move and resize the window and the tab list, hide the tab list, open bookmarks and observe again. Note separately whether the tab list can be told apart from page elements. Public scroll events alone don't prove the exact number of fingers or the device type.
 
-Для каждого пункта укажите фактический вывод, успех, отказ или невозможность проверки. Переключение жестом, ограничение области и определение имени считаются подтверждёнными только после отдельного наблюдения; один дамп AX или поток событий этого не доказывает.
+For each step, record the actual output: success, failure or unable to test. Gesture switching, region limits and name detection count as confirmed only after a separate observation; a single AX dump or event stream doesn't prove it.
 
-## Пассивная проверка распознавателя
+## Passive recognizer check
 
-Запустите `.build/debug/safari-probe observe 20`, переключитесь в Safari и дайте инструменту секунду обновить геометрию. Над видимой строкой вкладки сделайте один свайп влево, один вправо и один вертикальный. Затем сделайте один горизонтальный свайп над веб-страницей. В применяемом порядке распознавания ожидаются два срабатывания с разными знаками, оба над вкладками. Повторите с закрытой панелью или закладками, ожидая ноль срабатываний. Отдельно проверьте, как Safari обрабатывает вертикальную прокрутку и навигацию в этой серии. Не меняйте несколько настроек за один прогон.
+Run `.build/debug/safari-probe observe 20`, switch to Safari and give the tool a second to update its geometry. Over a visible tab row, swipe once left, once right and once vertically. Then swipe horizontally once over the web page. With the current recognition order, expect two recognitions with opposite signs, both over the tabs. Repeat with the tab list closed or with bookmarks open, expecting zero recognitions. Separately check how Safari handles vertical scrolling and navigation during this series. Don't change more than one setting per run.
 
-Сопоставьте направление пальцев с `Recognized sequence`. Поправка на инверсию Natural Scrolling использует `NSEvent.isDirectionInvertedFromDevice`. Физическое соответствие нужно подтвердить на устройстве. [Справка Apple](https://developer.apple.com/documentation/appkit/nsevent/isdirectioninvertedfromdevice)
+Match the finger direction against `Recognized sequence`. The Natural Scrolling inversion correction uses `NSEvent.isDirectionInvertedFromDevice`. The physical mapping needs to be confirmed on a device. [Apple documentation](https://developer.apple.com/documentation/appkit/nsevent/isdirectioninvertedfromdevice)
 
-## Калибровка направления
+## Direction calibration
 
-Запустите `.build/debug/safari-probe calibrate left 20`, вернитесь в Safari, наведите указатель на видимую строку вкладки и проведите пальцами справа налево один раз. Для обратной стороны выполните отдельный запуск `calibrate right 20` и проведите слева направо. Этот режим измеряет дельты одного подписанного жеста и не переключает группы.
+Run `.build/debug/safari-probe calibrate left 20`, go back to Safari, put the pointer on a visible tab row and swipe right to left once. For the other direction, start a separate `calibrate right 20` run and swipe left to right. This mode measures the deltas of one labeled gesture and doesn't switch groups.
 
-## Один переход по жесту
+## One switch per gesture
 
-Выберите в Safari именованную группу с соседями с обеих сторон. Запустите `.build/debug/safari-probe swipe-once 20`, вернитесь в Safari и сделайте один свайп влево над строкой вкладки. Ожидается одна попытка команды `next`. Проверьте, какую группу показал Safari. Для `previous` выполните отдельный запуск и свайп вправо. Повторите над страницей для проверки нулевого результата. Сборка пропускает исходные события скролла и завершает этот режим после одной попытки или тайм-аута. Подтверждение `AXPress` само по себе не подтверждает результат перехода.
+In Safari, pick a named group with neighbors on both sides. Run `.build/debug/safari-probe swipe-once 20`, go back to Safari and swipe left once over a tab row. Expect one `next` command attempt. Check which group Safari shows. For `previous`, start a separate run and swipe right. Repeat over the page to check for no result. The build passes the original scroll events through and ends this mode after one attempt or a timeout. An `AXPress` acknowledgement alone doesn't confirm the switch.
 
-## Имя и порядок групп
+## Group name and order
 
-Выполните `.build/debug/safari-probe ax --inspect-picker`. За шесть секунд переключитесь в Safari и вручную откройте меню выбора группы рядом с кнопкой сайдбара. Команда проверяет, доступно ли открытое меню через AX и содержит ли оно признаки выбранного пункта и фактический порядок групп. Имена появляются только в локальном выводе. Затем выберите именованную группу и запустите `.build/debug/safari-probe ax --inspect-picker-closed`. За пять секунд вернитесь в Safari, оставив селектор закрытым. Сравните доступность меню и отметки с открытым состоянием.
+Run `.build/debug/safari-probe ax --inspect-picker`. Within six seconds, switch to Safari and open the group picker menu next to the sidebar button by hand. The command checks whether the open menu is reachable through AX and whether it shows the selected item and the actual group order. Names appear only in local output. Then select a named group and run `.build/debug/safari-probe ax --inspect-picker-closed`. Go back to Safari within five seconds and leave the picker closed. Compare menu availability and marks with the open state.
 
-## Phase 1–3. План приёмки
+## Phases 1–3. Acceptance plan
 
-- Phase 1: модульные тесты состояний жеста, направления, диагонали, инерции, границ и повторного срабатывания; физически проверить по одному переходу на жест, вертикальную прокрутку, область страницы и навигацию Safari, оба направления и обе настройки естественной прокрутки.
-- Phase 2: подтвердить фактическое имя группы, положение HUD у курсора и в границах дисплея, отсутствие перехвата мыши и потери фокуса, показ 1,5 с и обновление единственного HUD при быстрых переходах; проверить светлую и тёмную темы, настройки уменьшения движения и прозрачности, несколько дисплеев и полноэкранный режим.
-- Phase 3: проверить перезапуск Safari и приложения, сон и пробуждение, отзыв разрешений, изменение размера и закрытие панели, несколько окон и профилей, создание, переименование, удаление и перестановку групп, быстрые и диагональные жесты, инерцию, крайние группы и страницы с горизонтальной прокруткой.
+- Phase 1: unit tests for gesture states, direction, diagonals, momentum, edges and repeat triggers; physically test one switch per gesture, vertical scrolling, the page area and Safari navigation, both directions and both natural scrolling settings.
+- Phase 2: confirm the actual group name, the HUD position near the cursor and within display bounds, no mouse capture or focus loss, a 1.5 s display time and a single updating HUD during fast switches; test light and dark appearance, Reduce Motion and Reduce Transparency, multiple displays and full screen.
+- Phase 3: test restarting Safari and the app, sleep and wake, revoked permissions, resizing and closing the tab list, multiple windows and profiles, creating, renaming, deleting and reordering groups, fast and diagonal gestures, momentum, edge groups and pages with horizontal scrolling.
 
-Измеряйте задержку от достижения порога жеста до подтверждения смены группы; записывайте число попыток, медиану, p95 и максимум, условия и ошибки. Цель — менее 200 мс, где достижимо; отдельно проверьте 100 последовательных переходов без неверного результата, мерцание меню и потребление CPU в простое. Это цели, не результаты. Интеграционные измерения на реальном Safari и трекпаде храните отдельно от автоматических тестов.
+Measure the latency from reaching the gesture threshold to a confirmed group change; record the number of attempts, the median, p95 and maximum, the conditions and errors. The goal is under 200 ms where achievable; separately test 100 consecutive switches with no wrong result, menu flicker and idle CPU use. These are goals, not results. Keep integration measurements on real Safari and a real trackpad apart from the automated tests.
 
-Apple указывает, что в macOS 27.3 исправлена проблема взаимодействия разрешённых приложений с Safari и WebKit ([release notes](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes)). В [обсуждении разработчиков](https://developer.apple.com/forums/thread/860570) описано ручное добавление приложения, когда системный запрос не появился. Это не подтверждает работоспособность разрешения на данном компьютере.
+Apple notes that macOS 27.3 fixes an issue with how allowed apps interact with Safari and WebKit ([release notes](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes)). A [developer forum thread](https://developer.apple.com/forums/thread/860570) describes adding an app by hand when the system prompt doesn't appear. This doesn't confirm that the permission works on a given Mac.
 
-### Калибровка и границы
+### Calibration and edges
 
-В маркированной физической записи жест влево дал положительное значение +52, вправо — отрицательное −62. Требуемое поведение: влево — следующая группа (вниз), вправо — предыдущая (вверх). Закрытый выбор групп не предоставил меню для инспекции.
+In a labeled physical recording, a left swipe gave a positive value of +52 and a right swipe a negative −62. Required behavior: left goes to the next group (down), right to the previous group (up). The closed group picker didn't expose a menu to inspect.
 
-Ручная проверка Safari показала, что переход к предыдущей из первой именованной группы и к следующей из последней ведёт в обычные вкладки. Для остановки на границах приложению потребуется проверять порядок и текущую позицию в именованном списке перед отправкой команды.
+A manual check in Safari showed that going previous from the first named group, or next from the last, leads to the ungrouped tabs. To stop at the edges, the app needs to check the order and the current position in the named list before sending the command.
 
-### Штатная боковая панель
+### Safari's sidebar
 
-Откройте штатную боковую панель кнопкой **Show Sidebar** рядом с селектором групп. Список текущих вкладок и список групп могут отображаться одновременно. Выберите именованную группу и запустите `.build/debug/safari-probe ax --inspect-sidebar`. За пять секунд вернитесь в Safari с открытой штатной панелью. Проверьте, отделяются ли дочерние строки именованных групп от строки обычных вкладок и служебных разделов, и совпадает ли выбранная строка с видимой группой.
+Open Safari's sidebar with the **Show Sidebar** button next to the group picker. The list of current tabs and the list of groups can be shown at the same time. Select a named group and run `.build/debug/safari-probe ax --inspect-sidebar`. Go back to Safari within five seconds with the sidebar open. Check whether the named group rows can be told apart from the ungrouped tabs row and the other sections, and whether the selected row matches the visible group.
 
-### Переход с проверкой границ и результата
+### Switch with edge and result checks
 
-Оставьте штатную панель **Show Sidebar** открытой и раздел именованных групп раскрытым. Выберите группу в середине списка. Запустите `.build/debug/safari-probe swipe-guarded 20` и проведите справа налево над строкой вкладки. Ожидается вывод `Switched to named group` с именем следующей группы. Повторите один раз на последней группе, в том же направлении. Ожидается `Blocked at the named group boundary` и визуально та же группа в Safari. Для обратной границы повторите на первой группе свайпом слева направо. Этот режим делает максимум одну попытку и сверяет выбранную строку после команды.
+Leave **Show Sidebar** open with the named groups section expanded. Select a group in the middle of the list. Run `.build/debug/safari-probe swipe-guarded 20` and swipe right to left over a tab row. Expect `Switched to named group` with the next group's name. Repeat once on the last group, in the same direction. Expect `Blocked at the named group boundary` and the same group still visible in Safari. For the other edge, repeat on the first group with a left to right swipe. This mode makes at most one attempt and checks the selected row after the command.
 
-### Проверка оконного приложения
+### Menu bar app check
 
-1. Выполните `./script/build_and_run.sh --verify`. Убедитесь, что меню **safari3000** появилось в строке меню, и проверьте его состояние. Выдайте разрешения для приложения по инструкции в README.
-2. Откройте обе области Safari: вертикальные вкладки и штатную панель **Show Sidebar** с раскрытым разделом групп. Из средней группы сделайте свайпы в обе стороны. Проверьте два последовательных перехода без перезапуска, имя в HUD, отсутствие потери клавиатурного фокуса и время видимости около 1,5 секунды.
-3. Откройте два и более окна Safari с вертикальными вкладками и открытой штатной панелью. Свайп над списком вкладок неактивного окна должен поднять это окно и переключить его группу; повторите для каждого окна и проверьте, что соседнее окно не изменилось.
-4. Проверяйте отдельно первую и последнюю именованные группы. Свайп в сторону отсутствующего соседа оставляет группу прежней. Вертикальный свайп и горизонтальный свайп над веб-страницей сохраняют обычное поведение Safari. Закрытая штатная панель проверяется отдельно, см. раздел «Закрытая штатная панель».
-5. Выберите **Pause**, проверьте отсутствие перехода и HUD. После **Resume** повторите положительную проверку. Завершите через **Quit safari3000**.
+1. Run `./script/build_and_run.sh --verify`. Make sure the **safari3000** menu appears in the menu bar and check its state. Grant the app its permissions as described in the README.
+2. Open both Safari areas: vertical tabs and **Show Sidebar** with the groups section expanded. From a middle group, swipe in both directions. Check two consecutive switches without a restart, the name in the HUD, no keyboard focus loss and a display time of about 1.5 seconds.
+3. Open two or more Safari windows with vertical tabs and the sidebar open. A swipe over the tab list of an inactive window should bring that window to the front and switch its group; repeat for each window and check that the other window didn't change.
+4. Test the first and last named groups separately. A swipe toward a missing neighbor leaves the group as is. A vertical swipe and a horizontal swipe over the web page keep Safari's normal behavior. Test the closed sidebar separately; see "Closed sidebar".
+5. Choose **Pause** and check that there is no switch and no HUD. After **Resume**, repeat the positive check. Finish with **Quit safari3000**.
 
-Результаты одиночного CLI-прогона не заменяют эту проверку постоянного режима и HUD.
+A single CLI run doesn't replace this check of the continuous mode and the HUD.
 
-### Закрытая штатная панель
+### Closed sidebar
 
-Подготовка: минимум четыре именованные группы, вертикальные вкладки видны, панель **Show Sidebar** закрыта, пункт меню **Read Tab Group picker when Sidebar is closed** включён. Для чистого прогона удалите кэш командой `defaults delete com.gdaniil.safari3000 namedGroupOrder` и перезапустите приложение. Перед каждым сценарием полезно выполнить `.build/debug/safari-probe ax --inspect-group-state` (и с `--allow-picker`), чтобы увидеть, какой источник сработает.
+Setup: at least four named groups, vertical tabs visible, **Show Sidebar** closed, the **Read Tab Group picker when Sidebar is closed** menu item turned on. For a clean run, delete the cache with `defaults delete com.gdaniil.safari3000 namedGroupOrder` and restart the app. Before each scenario, it helps to run `.build/debug/safari-probe ax --inspect-group-state` (and with `--allow-picker`) to see which source will be used.
 
-1. **Тёплый кэш.** Один раз откройте штатную панель в окне, выберите группу и закройте панель. Выберите группу в середине списка и свайпните справа налево, затем слева направо. Ожидается: меню селектора не мигает, группа меняется в нужную сторону, HUD показывает имя. `--inspect-group-state` сообщает `cache + window title`.
-2. **Пустой кэш (запасной вариант с меню).** Закройте панель, удалите кэш и перезапустите приложение. В средней группе сделайте свайп. Ожидается: меню селектора на миг появляется и закрывается (проверьте, что оно не осталось открытым и фокус не потерян), группа меняется, HUD показывает имя. Следующий свайп идёт без меню. Отключите пункт меню приложения и повторите с пустым кэшем: свайп ничего не делает. Из обычных вкладок профиля свайп тоже ничего не делает.
-3. **Границы в обе стороны.** На последней именованной группе свайп справа налево, на первой слева направо. Ожидается: группа не меняется, в обычные вкладки Safari не уходит, HUD не показывается. Повторите при прогретом кэше и при пустом кэше (в последнем случае первый свайп читает меню).
-4. **Устаревший порядок.** При закрытой панели переименуйте группу и отдельно поменяйте порядок групп, затем свайпните. Ожидается: переименование ведёт к чтению меню; перестановка либо подтверждается по заголовку, либо даёт неподтверждённый результат и сброс кэша, после чего следующий свайп читает меню.
-5. **Несколько окон.** Повторите пп. 1–3 в неактивном окне Safari: окно поднимается, переключается только оно.
+1. **Warm cache.** Open the sidebar in a window once, select a group and close the sidebar. Select a group in the middle of the list and swipe right to left, then left to right. Expect: the picker menu doesn't flash, the group changes in the right direction, the HUD shows the name. `--inspect-group-state` reports `cache + window title`.
+2. **Empty cache (picker menu fallback).** Close the sidebar, delete the cache and restart the app. From a middle group, swipe. Expect: the picker menu briefly appears and closes (check that it doesn't stay open and focus isn't lost), the group changes, the HUD shows the name. The next swipe works without the menu. Turn off the app's menu item and repeat with an empty cache: the swipe does nothing. From the profile's ungrouped tabs, a swipe also does nothing.
+3. **Both edges.** On the last named group, swipe right to left; on the first, left to right. Expect: the group doesn't change, Safari doesn't go to the ungrouped tabs, no HUD is shown. Repeat with a warm cache and with an empty cache (in the latter case the first swipe reads the menu).
+4. **Out-of-date order.** With the sidebar closed, rename a group, and separately reorder the groups, then swipe. Expect: a rename leads to reading the menu; a reorder is either confirmed by the title or gives an unconfirmed result and a cache reset, after which the next swipe reads the menu.
+5. **Multiple windows.** Repeat steps 1–3 in an inactive Safari window: the window comes to the front, and only it switches.
 
-### Сворачивание колонки вкладок
+### Collapsing the tab column
 
-Подготовка: **View → Tab Layout → Vertical**, колонка вкладок развёрнута.
+Setup: **View → Tab Layout → Vertical**, tab column expanded.
 
-1. **Диагностика.** Выполните `.build/debug/safari-probe ax --inspect-splitter` и активируйте Safari. Запишите ширину `TabBar`, наличие `AXSplitter`, его `value` и `settable`, а также `Mouse event posting allowed`. Повторите при колонке, вручную свёрнутой до иконок.
-2. **Одно переключение из CLI.** `.build/debug/safari-probe ax --toggle-tab-bar` дважды. Ожидается: сначала колонка сворачивается до иконок, затем возвращается к прежней ширине. Вывод сообщает новую ширину.
-3. **Приложение.** В Safari нажмите ⌃⌥⌘T дважды. Ожидается то же самое, и курсор остаётся на месте. В другом приложении ⌃⌥⌘T не перехватывается. После отключения пункта меню комбинация ничего не делает.
-4. **Свайпы в свёрнутой колонке.** При свёрнутой колонке проверьте переключение групп свайпом над иконками.
-5. **Отказ.** В раскладке Separate или Compact нажмите ⌃⌥⌘T. Ожидается: системный сигнал, в меню утилиты причина «vertical TabBar not found», с окном ничего не происходит.
+1. **Diagnostics.** Run `.build/debug/safari-probe ax --inspect-splitter` and activate Safari. Note the `TabBar` width, whether there is an `AXSplitter`, its `value` and `settable`, and `Mouse event posting allowed`. Repeat with the column collapsed to icons by hand.
+2. **One toggle from the CLI.** Run `.build/debug/safari-probe ax --toggle-tab-bar` twice. Expect: first the column collapses to icons, then it returns to its previous width. The output reports the new width.
+3. **App.** In Safari, press ⌃⌥⌘T twice. Expect the same, with the cursor staying in place. ⌃⌥⌘T isn't captured in other apps. With the menu item turned off, the shortcut does nothing.
+4. **Swipes on a collapsed column.** With the column collapsed, test switching groups by swiping over the icons.
+5. **Failure.** In the Separate or Compact layout, press ⌃⌥⌘T. Expect: the system alert sound, "vertical TabBar not found" as the reason in the app's menu, and no change to the window.
 
-## Проверка DMG
+## DMG check
 
-Для артефакта `safari3000-VERSION.dmg` из `./script/package_release.sh` или workflow **Release**:
+For a `safari3000-VERSION.dmg` built by `./script/package_release.sh` or the **Release** workflow:
 
-1. **Целостность.** `shasum -a 256 -c SHA256SUMS` рядом с DMG и `hdiutil verify safari3000-VERSION.dmg`. Оба должны завершиться без ошибок.
-2. **Монтирование.** `hdiutil attach safari3000-VERSION.dmg` или двойной щелчок. Том называется **safari3000**, внутри `safari3000.app` и ярлык **Applications**, указывающий на `/Applications`.
-3. **Подпись приложения.** `codesign --verify --deep --strict --verbose=2 "/Volumes/safari3000/safari3000.app"` и `lipo -archs` на бинарнике внутри `Contents/MacOS`: ожидаются `x86_64 arm64`. Версия в `Info.plist` совпадает с `VERSION`.
-4. **Gatekeeper для нотариализованной сборки.** `spctl -a -vvv -t install safari3000-VERSION.dmg` сообщает `accepted` и `source=Notarized Developer ID`. Также `xcrun stapler validate safari3000-VERSION.dmg`. Для внутренней ad hoc сборки ожидается отказ: проверьте, что **Open Anyway** в **System Settings → Privacy & Security** разрешает запуск.
-5. **Установка перетаскиванием.** На чистом пользователе или чистом Mac скачайте DMG через браузер (чтобы был атрибут карантина), перетащите приложение на **Applications**, извлеките образ, запустите из `/Applications`. Окно предупреждения для нотариализованной сборки — только стандартное «скачано из интернета».
-6. **Первый запуск.** Значок в строке меню появился, приложение работает из `/Applications`, пункт меню показывает ожидаемую версию.
-7. **Разрешения.** Выдайте разрешения по инструкции в [README.md](README.md) для `/Applications/safari3000.app`, проверьте один переход свайпом. Для ad hoc сборки повторите после обновления и убедитесь, что разрешения нужно выдать заново.
-8. **Обновление и удаление.** Закройте приложение, замените его новой версией из DMG, запустите. Затем закройте и переместите в Корзину.
+1. **Integrity.** Run `shasum -a 256 -c SHA256SUMS` next to the DMG and `hdiutil verify safari3000-VERSION.dmg`. Both should finish without errors.
+2. **Mounting.** `hdiutil attach safari3000-VERSION.dmg` or double-click. The volume is named **safari3000** and contains `safari3000.app` and an **Applications** shortcut pointing to `/Applications`.
+3. **App signature.** Run `codesign --verify --deep --strict --verbose=2 "/Volumes/safari3000/safari3000.app"` and `lipo -archs` on the binary in `Contents/MacOS`: expect `x86_64 arm64`. The version in `Info.plist` matches `VERSION`.
+4. **Gatekeeper for a notarized build.** `spctl -a -vvv -t install safari3000-VERSION.dmg` reports `accepted` and `source=Notarized Developer ID`. Also run `xcrun stapler validate safari3000-VERSION.dmg`. An internal ad hoc build is expected to be rejected: check that **Open Anyway** in **System Settings → Privacy & Security**, or the `xattr` command from the README, lets it launch.
+5. **Drag-and-drop install.** On a clean user account or a clean Mac, download the DMG with a browser (so it gets the quarantine attribute), drag the app onto **Applications**, eject the image and launch it from `/Applications`. For a notarized build, the only warning is the standard "downloaded from the internet" one.
+6. **First launch.** The menu bar icon appears, the app runs from `/Applications`, and the menu shows the expected version.
+7. **Permissions.** Grant permissions to `/Applications/safari3000.app` as described in [README.md](README.md) and test one switch by swiping. For an ad hoc build, repeat after an update and make sure the permissions have to be granted again.
+8. **Update and uninstall.** Quit the app, replace it with the new version from the DMG and launch it. Then quit it and move it to the Bin.

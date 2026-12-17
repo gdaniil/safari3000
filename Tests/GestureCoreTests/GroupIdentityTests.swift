@@ -29,7 +29,7 @@ final class GroupIdentityTests: XCTestCase {
 
     func testEqualLengthMatchesAreAmbiguous() {
         XCTAssertNil(matchGroup(title: "Work — Page", names: ["Work", "Work"]))
-        // Более длинное совпадение снимает неоднозначность коротких.
+        // A longer match resolves the ambiguity of shorter ones.
         XCTAssertEqual(matchGroup(title: "Work Archive", names: ["Work", "Work", "Work Archive"]), 2)
     }
 
@@ -136,7 +136,7 @@ final class PickerClassificationTests: XCTestCase {
     }
 
     func testGroupStartingWithNewIsDropped() {
-        // Документированный компромисс: все «New …» считаются командами.
+        // Documented trade-off: every "New …" counts as a command.
         let reading = classifyPickerItems([item("Start Page"), item("New Ideas", marked: true), item("Work")])
         XCTAssertEqual(reading, PickerGroupReading(names: ["Work"], selectedIndex: nil))
     }
@@ -148,7 +148,7 @@ final class PickerClassificationTests: XCTestCase {
         XCTAssertNil(classifyPickerItems([]))
     }
 
-    // Реальный кэш пользователя: меню отдавало эти пункты.
+    // A real user cache: the menu returned these items.
     private let realTitles = ["Start Page", "personal", "watch", "buy", "work", "lb",
                               "New Personal Window", "New work Window", "New LB Window"]
     private let realNames = ["personal", "watch", "buy", "work", "lb"]

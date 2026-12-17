@@ -41,7 +41,9 @@ minimum=$(get LSMinimumSystemVersion)
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $version" "$plist"
 if [[ "$mode" == --internal ]]; then
-  /usr/bin/codesign --force --sign - "$app"
+  source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/signing_identity.sh"
+  internal_identity=$(resolve_signing_identity "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)")
+  /usr/bin/codesign --force --timestamp=none --sign "$internal_identity" "$app"
 else
   [[ "$identity" == 'Developer ID Application:'* ]] || { echo 'Expected a Developer ID Application identity.' >&2; exit 1; }
   /usr/bin/codesign --force --options runtime --timestamp --sign "$identity" "$app"

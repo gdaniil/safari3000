@@ -11,13 +11,13 @@ enum GuardedTabGroupAttempt {
 
 private let noGroupSourceHint = "Select a named group, open Safari's native Sidebar once, or enable reading the Tab Group picker."
 
-/// Защищённое переключение в конкретном окне.
+/// Guarded switch in a specific window.
 ///
-/// Цепочка источников «порядок групп + текущая группа»:
-/// 1. Sidebar; 2. кэш порядка + заголовок окна (оба читаются без подъёма окна и дают проверку границы);
-/// 3. меню селектора (если `allowPicker`), только после того как окно стало главным.
-/// После нажатия команды результат подтверждается стратегией своего источника
-/// (см. `groupSwitchReached`); HUD получает имя подтверждённой группы при любом источнике.
+/// Chain of "group order + current group" sources:
+/// 1. Sidebar; 2. cached order + window title (both read without raising the window and allow an edge check);
+/// 3. the picker menu (if `allowPicker`), only after the window has become main.
+/// After the command is pressed, the result is confirmed using its source's strategy
+/// (see `groupSwitchReached`); the HUD gets the confirmed group's name for any source.
 @MainActor
 func pressGuardedSafariTabGroupCommand(
     _ direction: SwipeDirection,
@@ -30,7 +30,7 @@ func pressGuardedSafariTabGroupCommand(
         completion(.unavailable("Session is no longer active."))
         return
     }
-    // Чтение AX фонового окна работает: границу проверяем до подъёма окна.
+    // AX reads of a background window work: check the edge before raising the window.
     if let resolved = resolveGroupsWithoutRaising(in: window) {
         guard let target = adjacentGroupIndex(in: direction, currentIndex: resolved.state.selectedIndex,
                                               groupCount: resolved.state.names.count) else {
@@ -56,7 +56,7 @@ func pressGuardedSafariTabGroupCommand(
         completion(.unavailable("\(describeUnresolvedGroups(in: window)) \(noGroupSourceHint)"))
         return
     }
-    // Источник 3: меню селектора читается только в главном окне.
+    // Source 3: the picker menu is read only in the main window.
     makeSafariWindowMain(window) { failure in
         guard isSessionActive() else { return }
         if let failure {
@@ -84,7 +84,7 @@ func pressGuardedSafariTabGroupCommand(
     }
 }
 
-/// Проверка непосредственно перед нажатием: прочитанное состояние не должно разойтись с реальным.
+/// Check right before pressing: the state that was read must not differ from the real one.
 @MainActor
 private func groupStateStillValid(_ resolved: ResolvedGroups, in window: AXUIElement) -> Bool {
     switch resolved.source {
@@ -95,15 +95,15 @@ private func groupStateStillValid(_ resolved: ResolvedGroups, in window: AXUIEle
         let match = matchGroup(title: safariWindowTitle(window) ?? "", names: resolved.state.names)
         return match == resolved.state.selectedIndex
     case .picker:
-        // Меню только что дало авторитетный ответ; заголовок, если он опознаётся, не должен ему противоречить.
+        // The menu just gave an authoritative answer; the title, if recognized, must not contradict it.
         guard let match = matchGroup(title: safariWindowTitle(window) ?? "", names: resolved.state.names) else { return true }
         return match == resolved.state.selectedIndex
     }
 }
 
-/// Стратегия подтверждения по источнику.
-/// - Sidebar: порядок не изменился, выбрана целевая строка.
-/// - Кэш + заголовок и Picker: заголовок окна указывает на целевую группу среди имён источника.
+/// Confirmation strategy by source.
+/// - Sidebar: the order hasn't changed and the target row is selected.
+/// - Cache + title and Picker: the window title points to the target group among the source's names.
 @MainActor
 private func groupSwitchReached(_ resolved: ResolvedGroups, target: Int, in window: AXUIElement) -> Bool {
     switch resolved.source {
@@ -146,8 +146,8 @@ private func pressAndConfirm(
             completion(.confirmed(resolved.state.names[target]))
             return
         }
-        // Заголовок не совпал ни с одним именем два опроса подряд: Safari, скорее всего, вышел
-        // из списка групп в обычные вкладки (первая/последняя группа). Возвращаем обратной командой.
+        // The title matched no name in two polls in a row: Safari most likely left
+        // the group list for the ungrouped tabs (first/last group). Go back with the opposite command.
         var unmatched = 0
         if titleBased, matchGroup(title: safariWindowTitle(window) ?? "", names: resolved.state.names) == nil {
             unmatched = unmatchedPolls + 1
@@ -165,7 +165,7 @@ private func pressAndConfirm(
         }
     }
 
-    /// Один раз за жест, без цикла: нажимает противоположную команду в том же окне.
+    /// Once per gesture, no loop: presses the opposite command in the same window.
     @MainActor func returnFromUngroupedTabs() {
         SafariGroupOrderStore.markStale()
         let opposite: SwipeDirection = direction == .next ? .previous : .next
@@ -183,8 +183,8 @@ private func pressAndConfirm(
     verify(6, unmatchedPolls: 0)
 }
 
-/// Итог без подтверждения. Для источников по заголовку заголовок, не совпавший ни с исходной,
-/// ни с целевой группой, делает кэш подозрительным: порядок или имена изменились.
+/// Unconfirmed outcome. For title-based sources, a title that matches neither the source
+/// nor the target group makes the cache suspect: the order or names have changed.
 @MainActor
 private func unconfirmedReason(_ resolved: ResolvedGroups, target: Int, in window: AXUIElement) -> String {
     switch resolved.source {

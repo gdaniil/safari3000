@@ -1,15 +1,15 @@
 import Foundation
 
-/// Разделители между именем группы и остальным заголовком окна Safari
-/// (например, `Работа — Заголовок страницы`).
+/// Separators between the group name and the rest of a Safari window title
+/// (for example, `Work — Page Title`).
 public let groupTitleSeparators = [" — ", " – ", " - ", ": "]
 
-/// Определяет индекс именованной группы по заголовку окна.
+/// Finds the index of the named group from the window title.
 ///
-/// Имя подходит, если заголовок равен ему или начинается с него и одного из разделителей.
-/// Из нескольких подходящих берётся самое длинное имя. Если самое длинное совпадение
-/// неоднозначно (одинаковые имена в списке), результат nil. Нет совпадения — тоже nil:
-/// это обычные вкладки профиля или неизвестная группа.
+/// A name matches if the title equals it or starts with it followed by one of the separators.
+/// Of several matches, the longest name wins. If the longest match
+/// is ambiguous (duplicate names in the list), the result is nil. No match is also nil:
+/// that means the profile's ungrouped tabs or an unknown group.
 public func matchGroup(title: String, names: [String]) -> Int? {
     var best: (index: Int, length: Int)?
     var ambiguous = false
@@ -31,13 +31,13 @@ public func matchGroup(title: String, names: [String]) -> Int? {
     return ambiguous ? nil : best?.index
 }
 
-/// Итог проверки заголовка после нажатия команды.
+/// Outcome of checking the title after pressing the command.
 public enum PressOutcome: Equatable, Sendable {
-    /// Заголовок указывает на целевую группу.
+    /// The title points to the target group.
     case reached
-    /// Заголовок всё ещё указывает на исходную группу: Safari мог не успеть обновиться.
+    /// The title still points to the source group: Safari may not have updated yet.
     case pending
-    /// Заголовок не совпал ни с исходной, ни с целевой группой: порядок или имена устарели.
+    /// The title matches neither the source nor the target group: the order or names are out of date.
     case inconsistent
 }
 
@@ -48,24 +48,24 @@ public func pressOutcome(title: String?, names: [String], origin: Int, target: I
     return .inconsistent
 }
 
-/// Результат поиска текущей группы по кэшу порядка и заголовку окна.
+/// Result of finding the current group from the cached order and the window title.
 public enum GroupCacheLookup: Equatable, Sendable {
     case match(Int)
-    /// Кэша нет.
+    /// There is no cache.
     case empty
-    /// Кэш помечен возможно устаревшим: порядку доверять нельзя.
+    /// The cache is marked possibly out of date: its order can't be trusted.
     case stale
-    /// Заголовок не совпал ни с одним именем: обычные вкладки, переименованная или неизвестная группа.
+    /// The title matches no name: ungrouped tabs, or a renamed or unknown group.
     case noMatch
 }
 
-/// Откуда взят порядок в кэше. Сайдбар авторитетен: меню селектора его не перезаписывает.
+/// Where the cached order came from. The sidebar is authoritative: the picker menu doesn't overwrite it.
 public enum GroupOrderSource: String, Equatable, Sendable {
     case sidebar
     case picker
 }
 
-/// Кэш порядка именованных групп. Чистое значение без хранилища и AX.
+/// Cache of the named group order. A plain value with no storage or AX.
 public struct GroupOrderCache: Equatable, Sendable {
     public private(set) var names: [String]
     public private(set) var isStale: Bool
@@ -77,8 +77,8 @@ public struct GroupOrderCache: Equatable, Sendable {
         self.source = source
     }
 
-    /// Восстановление из сохранённых значений. Кэш без источника (записан старой версией)
-    /// или с именем «New …» (команда меню, а не группа) отбрасывается.
+    /// Restores from saved values. A cache with no source (written by an older version)
+    /// or with a "New …" name (a menu command, not a group) is discarded.
     public static func restored(names: [String], sourceRawValue: String?) -> GroupOrderCache {
         guard let raw = sourceRawValue, let source = GroupOrderSource(rawValue: raw),
               !names.contains(where: { $0.hasPrefix("New ") }) else { return GroupOrderCache() }
@@ -87,9 +87,9 @@ public struct GroupOrderCache: Equatable, Sendable {
         return cache
     }
 
-    /// Принимает полный список. Сайдбар всегда перезаписывает кэш. Меню селектора не трогает
-    /// кэш, взятый из сайдбара (если список совпал по порядку, лишь снимает «устарел»).
-    /// Пустой список или повторяющиеся имена сбрасывают кэш.
+    /// Accepts a full list. The sidebar always overwrites the cache. The picker menu doesn't touch
+    /// a cache taken from the sidebar (if the list matches in order, it only clears "out of date").
+    /// An empty list or duplicate names reset the cache.
     public mutating func update(names newNames: [String], source newSource: GroupOrderSource = .sidebar) {
         if newSource == .picker, source == .sidebar, !names.isEmpty {
             if newNames == names { isStale = false }
@@ -106,7 +106,7 @@ public struct GroupOrderCache: Equatable, Sendable {
         isStale = false
     }
 
-    /// Порядок мог измениться; до следующего полного чтения кэш не используется.
+    /// The order may have changed; the cache isn't used until the next full read.
     public mutating func markStale() {
         guard !names.isEmpty else { return }
         isStale = true
@@ -118,8 +118,8 @@ public struct GroupOrderCache: Equatable, Sendable {
         source = nil
     }
 
-    /// Учитывает итог нажатия: несовпадение заголовка с исходной и целевой группами
-    /// означает возможное устаревание кэша. Ожидание (`pending`) кэш не трогает.
+    /// Takes the press outcome into account: a title that matches neither the source nor the target group
+    /// means the cache may be out of date. Waiting (`pending`) leaves the cache alone.
     public mutating func apply(_ outcome: PressOutcome) {
         if outcome == .inconsistent { markStale() }
     }
@@ -132,9 +132,9 @@ public struct GroupOrderCache: Equatable, Sendable {
     }
 }
 
-/// Сводит чтение меню селектора с кэшем. Если в кэше есть список из сайдбара, меню нужно
-/// только ради отмеченного заголовка: он обязан найтись в списке сайдбара. nil — не найден.
-/// Без кэша из сайдбара чтение меню возвращается как есть.
+/// Reconciles a picker menu read with the cache. If the cache holds a list from the sidebar, the menu is needed
+/// only for the checked title, which must be found in the sidebar list. nil means not found.
+/// Without a sidebar cache, the menu read is returned as is.
 public func mergePickerReading(_ reading: PickerGroupReading, cache: GroupOrderCache) -> PickerGroupReading? {
     guard cache.source == .sidebar, !cache.names.isEmpty else { return reading }
     guard let selected = reading.selectedIndex else {
@@ -144,15 +144,15 @@ public func mergePickerReading(_ reading: PickerGroupReading, cache: GroupOrderC
     return PickerGroupReading(names: cache.names, selectedIndex: index)
 }
 
-/// Пункт меню селектора групп в виде, независимом от AX.
+/// A group picker menu item in an AX-independent form.
 public struct PickerMenuItem: Equatable, Sendable {
     public var title: String
     public var isMarked: Bool
     public var isEnabled: Bool
     public var hasSubmenu: Bool
     public var hasShortcut: Bool
-    /// Разделитель: AXMenuItem с пустым заголовком или элемент с ролью/подролью separator.
-    /// Пункт с пустым заголовком тоже считается разделителем.
+    /// Separator: an AXMenuItem with an empty title, or an element with a separator role/subrole.
+    /// An item with an empty title also counts as a separator.
     public var isSeparator: Bool
 
     public init(title: String, isMarked: Bool = false, isEnabled: Bool = true,
@@ -167,9 +167,9 @@ public struct PickerMenuItem: Equatable, Sendable {
 }
 
 public struct PickerGroupReading: Equatable, Sendable {
-    /// Именованные группы в порядке меню.
+    /// Named groups in menu order.
     public let names: [String]
-    /// nil — отметка стоит не на именованной группе или отсутствует.
+    /// nil means the checkmark isn't on a named group, or there is none.
     public let selectedIndex: Int?
 
     public init(names: [String], selectedIndex: Int?) {
@@ -182,21 +182,21 @@ private func isUngroupedEntryTitle(_ title: String, profileNames: Set<String>) -
     profileNames.contains(title) || title.range(of: #"^[0-9]+ Tabs?$"#, options: .regularExpression) != nil
 }
 
-/// Отделяет именованные группы от записи обычных вкладок и команд меню селектора.
+/// Separates named groups from the ungrouped tabs entry and the picker menu's commands.
 ///
-/// Правила:
-/// - пустые заголовки и разделители пропускаются (и делят меню на секции);
-/// - первый непустой включённый пункт меню — запись обычных вкладок (в Safari она названа
-///   по вкладке, например «Start Page»), а не группа; так же исключаются `^[0-9]+ Tabs?$`
-///   и имена профилей из `profileNames`;
-/// - любой пункт, заголовок которого начинается с «New », — команда (New Empty Tab Group,
-///   New Tab Group with N Tabs, New <Profile> Window, New Private Window…). Побочный эффект:
-///   группа, чьё имя начинается с «New », не распознаётся;
-/// - отключённые, с подменю, с сочетанием клавиш, оканчивающиеся «…» — тоже не группы;
-/// - если в меню есть разделители, берётся одна секция сразу после секции с записью обычных
-///   вкладок; если в ней нет кандидатов (неоднозначно) — весь отфильтрованный список.
-/// Отметка на записи обычных вкладок даёт `selectedIndex == nil`.
-/// Неоднозначность (несколько отметок, повторяющиеся имена, нет групп) даёт nil.
+/// Rules:
+/// - empty titles and separators are skipped (and split the menu into sections);
+/// - the first non-empty enabled menu item is the ungrouped tabs entry (Safari names it
+///   after a tab, for example "Start Page"), not a group; `^[0-9]+ Tabs?$`
+///   and profile names from `profileNames` are excluded the same way;
+/// - any item whose title starts with "New " is a command (New Empty Tab Group,
+///   New Tab Group with N Tabs, New <Profile> Window, New Private Window…). Side effect:
+///   a group whose name starts with "New " isn't recognized;
+/// - disabled items, items with a submenu or a keyboard shortcut, and items ending in "…" aren't groups either;
+/// - if the menu has separators, the one section right after the section with the ungrouped tabs
+///   entry is used; if it has no candidates (ambiguous), the whole filtered list is used.
+/// A checkmark on the ungrouped tabs entry gives `selectedIndex == nil`.
+/// Ambiguity (several checkmarks, duplicate names, no groups) gives nil.
 public func classifyPickerItems(_ items: [PickerMenuItem], profileNames: Set<String> = []) -> PickerGroupReading? {
     func isBlank(_ item: PickerMenuItem) -> Bool {
         item.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

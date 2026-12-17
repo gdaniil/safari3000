@@ -1,24 +1,24 @@
 import Foundation
 
-/// Пользовательские настройки приложения (UserDefaults).
+/// The app's user settings (UserDefaults).
 enum AppSettings {
     static let showGroupNameKey = "showGroupNameNearCursor"
     static let onboardingCompletedKey = "onboardingCompleted"
 
-    /// Показывать название группы рядом с курсором. По умолчанию включено.
+    /// Show the group name next to the cursor. On by default.
     static var showGroupNameNearCursor: Bool {
         get { UserDefaults.standard.object(forKey: showGroupNameKey) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: showGroupNameKey) }
     }
 
-    /// Пройден ли первый запуск (окно с разрешениями).
+    /// Whether first launch (the permissions window) has been completed.
     static var onboardingCompleted: Bool {
         get { UserDefaults.standard.object(forKey: onboardingCompletedKey) as? Bool ?? false }
         set { UserDefaults.standard.set(newValue, forKey: onboardingCompletedKey) }
     }
 }
 
-/// Состояние приложения для окна настроек; обновляется делегатом.
+/// App state for the settings window; updated by the delegate.
 @MainActor
 final class AppStatusModel: ObservableObject {
     static let shared = AppStatusModel()
@@ -30,6 +30,6 @@ final class AppStatusModel: ObservableObject {
 }
 
 extension Notification.Name {
-    /// Отправляется, когда окно настроек меняет флаги (горячая клавиша, чтение пикера, название группы у курсора).
+    /// Posted when the settings window changes flags (hotkey, picker reading, group name near cursor).
     static let appSettingsDidChange = Notification.Name("appSettingsDidChange")
 }

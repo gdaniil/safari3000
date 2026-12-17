@@ -216,7 +216,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         SafariTabBarSettings.hotKeyEnabled.toggle()
         NotificationCenter.default.post(name: .appSettingsDidChange, object: nil)
     }
-    /// Пункт меню строки состояния: Safari при этом остаётся активным приложением.
+    /// Status bar menu item: Safari stays the active app meanwhile.
     @objc private func toggleTabBarFromMenu() { toggleTabBar() }
     private func toggleTabBar() {
         tabBarCollapser.toggle { [weak self] result in
@@ -236,7 +236,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
             self.refreshMenu()
         }
     }
-    /// Комбинация зарегистрирована только пока Safari активен.
+    /// The shortcut is registered only while Safari is active.
     private func updateTabBarHotKey() {
         let safariActive = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == safariBundleIdentifier
         if SafariTabBarSettings.hotKeyEnabled && safariActive {

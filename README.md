@@ -1,101 +1,169 @@
 # safari3000
 
-Нативная утилита для переключения групп вкладок Safari свайпом над списком вертикальных вкладок. Репозиторий содержит фоновое приложение и диагностические команды. Штатную панель **Show Sidebar** держать открытой не нужно. Утилита использует видимые строки вертикальных вкладок для начала жеста, а порядок именованных групп и активную группу берёт из одного из трёх источников (см. ниже). Свайп справа налево открывает следующую группу, слева направо — предыдущую. На крайних именованных группах переход блокируется. Работает в любом открытом окне Safari: окно определяется под указателем в начале жеста, и при необходимости приложение выводит его на передний план перед переключением. Safari должен быть активным приложением.
+**Swipe between Safari tab groups.** safari3000 is a small menu bar app for macOS. Swipe horizontally with two fingers over Safari's vertical tab list to move to the next or previous tab group.
 
-## Установка
+- **Swipe right to left** to open the next tab group.
+- **Swipe left to right** to open the previous tab group.
+- Stops at the first and last named group, so a swipe never drops you into the profile's ungrouped tabs.
+- Works in any Safari window. The window under the pointer when the swipe starts is the one that switches.
+- Works with the **Show Sidebar** panel closed. You don't need to keep the sidebar open.
+- Shows the name of the new group next to the cursor once Safari confirms the switch.
+- Collapses the vertical tab column to icons and expands it again with a keyboard shortcut (**⌃⌥⌘T** by default).
 
-1. Скачайте `safari3000-VERSION.dmg` со страницы **Releases** репозитория на GitHub. Рядом лежит `SHA256SUMS` для проверки контрольной суммы (`shasum -a 256 -c SHA256SUMS`).
-2. Откройте DMG двойным щелчком. В окне образа будут **safari3000.app** и ярлык **Applications**.
-3. Перетащите **safari3000.app** на ярлык **Applications**.
-4. Извлеките образ (кнопка извлечения рядом с **safari3000** в боковой панели Finder) и удалите DMG, если он больше не нужен.
-5. Запустите **safari3000** из папки «Программы» (`/Applications`). Приложение появится в строке меню.
+## Requirements
 
-### Gatekeeper
+- macOS 14 or later. Tested on macOS 27.3 with Safari 27.3.
+- Safari with **vertical tabs** and at least two named tab groups.
+- A trackpad.
 
-DMG с подписью Developer ID и нотариализацией открывается обычным образом. Внутренняя сборка подписана ad hoc, и при первом запуске macOS заблокирует её. Откройте **System Settings → Privacy & Security**, найдите сообщение о заблокированном **safari3000** и нажмите **Open Anyway**, затем подтвердите запуск. В macOS 15 и новее контекстное меню **Open** (правый щелчок) этот запрет больше не обходит.
+## Install
 
-### Первый запуск и настройки
+1. Download `safari3000-VERSION.dmg` from the [Releases](https://github.com/gdaniil/safari3000/releases) page. To check the download, put `SHA256SUMS` from the same release next to it and run `shasum -a 256 -c SHA256SUMS`.
+2. Double-click the DMG. The window shows **safari3000.app** and an **Applications** shortcut.
+3. Drag **safari3000.app** onto **Applications**.
+4. Eject the disk image and delete the DMG.
+5. Open **safari3000** from `/Applications`. It runs in the menu bar and has no Dock icon.
 
-При первом запуске (и каждый раз, когда разрешений не хватает, например после пересборки с ad hoc подписью) открывается окно настройки: для каждого из двух разрешений, **Safari Control** и **Input Monitoring**, коротко сказано, зачем оно нужно, и есть кнопка, открывающая нужный экран в **System Settings**. Статус обновляется сам. Когда оба разрешения выданы, кнопка **Done** закрывает окно, запускает мониторинг и открывает окно настроек. Окно можно открыть снова пунктом **Permissions Setup…** в меню утилиты.
+### "safari3000" Not Opened
 
-Окно **Settings** открывается через **Settings…** в меню утилиты или ⌘,. В нём: статус и кнопка **Pause/Resume**, переключатель **Show tab group name next to cursor** (показывать название группы рядом с курсором, по умолчанию включено; ключ UserDefaults `showGroupNameNearCursor`), чтение селектора групп при закрытой панели, комбинация для сворачивания колонки вкладок и компактный список выданных разрешений.
+Releases signed with a Developer ID and notarized by Apple open normally. Releases that aren't, the current builds included, are blocked on first launch with this message:
 
-### Разрешения
+> Apple could not verify "safari3000" is free of malware that may harm your Mac or compromise your privacy.
 
-В macOS 27.3 в **System Settings → Privacy & Security → System & App Protection Override** добавьте `/Applications/safari3000.app` и через **Choose Apps** выберите Safari. В меню утилиты пункт **Open Input Monitoring Settings…** открывает настройку входного потока. Разрешите **safari3000**, затем при необходимости перезапустите приложение или выберите **Resume**. После обновления ad hoc сборки подпись меняется, поэтому macOS может запросить разрешения снова: удалите старую запись и добавьте приложение заново.
+Click **Done**, not **Move to Bin**. Then do **one** of the following.
 
-### Обновление и удаление
+**Option A: Terminal (fastest).** Run this once after you copy the app into Applications:
 
-Для обновления закройте **safari3000** (пункт выхода в меню утилиты), скачайте новый DMG и перетащите приложение в **Applications** с заменой. Для удаления закройте приложение и переместите `/Applications/safari3000.app` в Корзину. Записи в **Privacy & Security** при желании удалите вручную.
+```bash
+xattr -dr com.apple.quarantine /Applications/safari3000.app
+```
 
-## Локальная сборка приложения
+What this command does:
 
-```sh
+- When you download a file, macOS tags it with a `com.apple.quarantine` attribute. Gatekeeper checks apps that carry this tag before their first launch, and that check produces the message above.
+- `xattr -d` removes that tag, and `-r` removes it from every file inside the app bundle. Only `/Applications/safari3000.app` is affected.
+- The command doesn't turn off Gatekeeper or any other macOS protection, and it doesn't change system settings or other apps. Every other app on your Mac is still checked as before.
+- It doesn't modify the app itself: its code and code signature stay the same.
+- It doesn't need `sudo` or an administrator password. If you install a new version later, the new download gets the tag again, so run the command again after each update.
+
+Only run this command on a copy of safari3000 you downloaded from this repository's Releases page. If you want to be sure, check it against `SHA256SUMS` first.
+
+**Option B: System Settings.** Try to open the app once so macOS blocks it. Then open **System Settings → Privacy & Security**, scroll down to the message about **safari3000**, click **Open Anyway** and confirm. On macOS 15 and later, right-clicking the app and choosing **Open** no longer skips this check.
+
+## First launch
+
+On first launch, and whenever a permission is missing, safari3000 opens a setup window. It explains both permissions the app needs. Each one has a button that opens the right page in System Settings. The window updates by itself as you grant them. When both are granted, click **Done** to start.
+
+You can open this window again from **Permissions Setup…** in the menu bar menu.
+
+### Permissions
+
+| Permission | Why safari3000 needs it | Where to grant it |
+| --- | --- | --- |
+| **Safari control** | To read Safari's tab list and tab groups and to switch groups | **System Settings → Privacy & Security → System & App Protection Override**: click **+**, add `/Applications/safari3000.app`, then pick Safari in **Choose Apps** |
+| **Input Monitoring** | To see trackpad swipes over Safari's tab list. safari3000 only watches scroll events; it doesn't block or change them | **System Settings → Privacy & Security → Input Monitoring**: turn on **safari3000** |
+
+Collapsing the tab column can also need **Accessibility** for safari3000, because it may drag the column divider with simulated mouse events.
+
+On macOS versions before 27.3, Safari control is granted under **Accessibility** or **Device Control and Data Access**, depending on the version. See [macOS 27.3 release notes](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes).
+
+After you grant a permission, choose **Resume** in the menu or restart the app if swipes don't work yet.
+
+## Settings
+
+Open **Settings…** from the menu bar menu, or press **⌘,** while the menu is open. Settings has:
+
+- the current status and a **Pause / Resume** button;
+- **Show tab group name next to cursor** (on by default);
+- **Read Tab Group picker when Sidebar is closed** (on by default; see [How it works](#how-it-works));
+- the shortcut to collapse and expand the tab column, and a switch to turn it off;
+- a short list of the permissions and their status.
+
+## Collapse the tab column
+
+Safari 27.3 has no command to hide the vertical tab column: **View → Always Show Tab Bar** is disabled in that layout, and ⇧⌘L only toggles the sidebar. safari3000 instead shrinks the column to its narrowest width (icons only) and widens it again.
+
+- Press **⌃⌥⌘T**, or choose **Collapse/Expand Tab Bar** in the menu. It acts on the focused Safari window.
+- To change the shortcut, click the field in **Settings** and press a new one. It needs at least one of ⌃, ⌥ or ⌘. The shortcut is only active while Safari is in front, so other apps can still use it.
+- If the column is wider than 120 pt, safari3000 remembers its width and collapses it. Otherwise it expands it back to the remembered width (240 pt by default).
+- If it can't resize the column, you hear the system alert sound and the menu shows the reason.
+
+## How it works
+
+Safari's own **Go To Next / Previous Tab Group** commands continue past the last named group into the profile's ungrouped tabs. To stop at the edges, safari3000 needs the ordered list of named groups and the current group before it switches. For the window where the swipe started, it tries three sources in turn:
+
+1. **Sidebar.** If **Show Sidebar** is open and its tab groups section is expanded, safari3000 reads the list and the selected group from it. Each read also refreshes a saved copy of the group order.
+2. **Saved order and window title.** If the sidebar is closed, safari3000 finds the current group from the window title, which starts with the group name, and takes the order from the saved copy. If the title matches no saved name, or the saved order is out of date, it moves on to source 3.
+3. **Tab group picker.** safari3000 brings the window to the front, opens the tab group picker in the toolbar, reads the menu items and the checkmark, and closes the menu right away. You can turn this source off in Settings. Without it, a swipe does nothing while the sidebar is closed and no saved order is available.
+
+After switching, safari3000 checks that Safari actually landed on the target group: the selected sidebar row for source 1, the window title for sources 2 and 3. If the title shows neither the old nor the target group, it treats the saved order as out of date and reads it again next time.
+
+The first swipe with the sidebar closed may briefly flash the picker menu. After that, while the saved order is current, swipes switch without it. The saved order is shared across all Safari windows and profiles.
+
+## Update and uninstall
+
+**Update:** quit safari3000 from its menu, download the new DMG and drag the app into Applications, replacing the old one. If you install a build that isn't notarized, run the [quarantine command](#safari3000-not-opened) again. macOS may ask for the permissions again after an update. If it does, remove the old safari3000 entries in Privacy & Security and add the app again.
+
+**Uninstall:** quit safari3000 and move `/Applications/safari3000.app` to the Bin. You can also remove its entries from **Privacy & Security**.
+
+## Build from source
+
+You need Swift 6 and the Xcode command line tools.
+
+```bash
 ./script/build_and_run.sh
 ```
 
-Скрипт собирает и запускает `dist/safari3000.app`. Он подписывает локальный артефакт ad hoc. Для одной сборки используйте `--build-only`, для запуска с проверкой процесса — `--verify`. В Codex доступна команда **Run**.
+This builds `dist/safari3000.app` and opens it. Options:
 
-Приложение появится в строке меню как **safari3000**. Разрешения Terminal, использованные для диагностики, не переносятся на новый bundle. В macOS 27.3 в **System Settings → Privacy & Security → System & App Protection Override** добавьте `dist/safari3000.app` и через **Choose Apps** выберите Safari. В меню утилиты пункт **Open Input Monitoring Settings…** открывает настройку входного потока. Разрешите **safari3000**, затем при необходимости перезапустите приложение или выберите **Resume**. После пересборки с локальной ad hoc подписью macOS может запросить разрешения снова.
+- `--build-only` builds without opening the app.
+- `--verify` opens the app and checks that the process started.
+- `--release` builds a universal (arm64 and x86_64) app without opening it. Set `APP_VERSION` to choose its version.
 
-Приложение показывает имя после подтверждения выбранной строки в Safari. Для macOS 26+ HUD использует Liquid Glass, для более ранних систем — системный материал. Работа с Safari подтверждалась на macOS и Safari 27.3. Сборка для публичного распространения потребует Developer ID и нотариализации.
+The script signs the app with an Apple Development certificate, so macOS keeps its permissions across rebuilds. It uses, in order: the `CODESIGN_IDENTITY` environment variable; a `.signing-identity` file in the repository root holding a certificate name or SHA-1 (this file is git-ignored); or the only Apple Development certificate in your keychain. If it finds none, it signs ad hoc and warns you. macOS then asks for permissions again after every rebuild.
 
-## Сборка и запуск прототипа
+A locally built app isn't downloaded, so it has no quarantine tag and Gatekeeper doesn't block it. It still needs the [permissions](#permissions), granted to `dist/safari3000.app`.
 
-Понадобятся Swift 6 и инструменты разработчика Apple. Запускайте команды в Terminal из каталога проекта.
+### Tests
 
-```sh
-cd safari3000
+```bash
 swift build
 swift test
-.build/debug/safari-probe --help
 ```
 
-Откройте Safari и его боковую панель с вертикальными вкладками. Выполните `.build/debug/safari-probe ax --inspect-front` и переключитесь в Safari в течение пяти секунд для проверки меню и дерева Accessibility. Для проверки скролла выполните `.build/debug/safari-probe scroll 15` и вернитесь в Safari на время записи. Команда `.build/debug/safari-probe observe 20` пассивно отмечает распознанные свайпы в предполагаемой области вертикальных вкладок. Она не переключает группы и не перехватывает прокрутку. Диагностика работает в режиме чтения. Отдельная команда `safari-probe ax --step next` или `--step previous` явно проверяет одно действие меню при активном окне Safari. Результат перехода нужно подтвердить визуально. Для проверки полной цепочки выполните `safari-probe swipe-once 20` и сделайте один свайп над видимой строкой вкладки. Начните с именованной группы, у которой есть соседи в обе стороны. Этот режим делает максимум одну попытку переключения и завершает работу. Целевое управление — справа налево к следующей группе, слева направо к предыдущей.
+### Diagnostic tool
 
-Если проверка AX сообщает об отсутствии доступа, откройте **System Settings → Privacy & Security**. На macOS 27.3 и новее откройте **System & App Protection Override**, нажмите **+**, выберите приложение, из которого запускаете прототип (например, Terminal), затем через **Choose Apps** разрешите ему доступ к Safari. На более ранних версиях используйте раздел **Accessibility** или **Device Control and Data Access**, в зависимости от версии. [Изменения разрешений в macOS 27.3](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes)
+The package also builds `safari-probe`, a command line tool for checking how Safari exposes its tabs and groups. Run `.build/debug/safari-probe --help` for the full list. Run it from Terminal, and give Terminal the same permissions as the app. Most commands wait five seconds so you can switch to Safari.
 
-Если пассивный поток скролла не запускается или не получает событий, проверьте для этого терминала раздел **Input Monitoring**. Перезапустите терминал, если macOS предложит это сделать. Прототип проверяет доступ без системного запроса.
+| Command | What it does |
+| --- | --- |
+| `ax --inspect-front` | Prints Safari's menu commands and accessibility tree. Read-only. |
+| `ax --inspect-group-state` | Shows which group source works for the focused window, the number of groups and the current position. Add `--allow-picker` to try the picker too. Doesn't switch groups. |
+| `ax --step next` / `--step previous` | Sends one Next / Previous Tab Group command. |
+| `ax --inspect-splitter` / `--toggle-tab-bar` | Reads the tab column width / collapses or expands it once. |
+| `scroll 15` | Records scroll events for 15 seconds. |
+| `observe 20` | For 20 seconds, reports swipes recognized over the tab list. Doesn't switch groups. |
+| `swipe-once 20` | Waits up to 20 seconds for one swipe, switches once and exits. |
+| `swipe-guarded 20` | Like the app: switches named groups only and stops at the edges. |
 
-Экспериментальный `.build/debug/safari-probe swipe-guarded 20` учитывает только именованные группы и использует те же три источника, что и приложение. Он останавливается на границах, если удалось определить порядок и текущую группу, и печатает имя только после подтверждения в Safari. Диагностика `safari-probe ax --inspect-group-state` за пять секунд на активацию Safari сообщает, какой источник сработал для окна в фокусе, число групп, позицию и имя (имя — локальный приватный вывод), и ничего не переключает. Источник 3 она пропускает; `--inspect-group-state --allow-picker` пробует и его (меню селектора на миг открывается и закрывается).
+[TESTING.md](TESTING.md) has manual test scenarios and a release checklist. [RESEARCH.md](RESEARCH.md) has notes on Safari's accessibility structure.
 
-В [TESTING.md](TESTING.md) есть сценарии проверки. В [RESEARCH.md](RESEARCH.md) указаны результаты и условия перехода к интеграции.
+## Releases
 
-## Источники порядка групп и закрытая боковая панель
+A release is a DMG, `safari3000-VERSION.dmg`, with `safari3000.app` and an **Applications** shortcut inside, plus a `SHA256SUMS` file.
 
-Нативные команды **Go To Next/Previous Tab Group** на краях списка уходят в обычные вкладки профиля, поэтому перед нажатием утилите нужны упорядоченный список именованных групп и текущая группа. Источники опрашиваются по очереди для окна, над которым начался жест:
+To package one locally:
 
-1. **Sidebar.** Если штатная панель **Show Sidebar** открыта и раздел групп раскрыт, список и выбранная строка читаются из неё. Каждое такое чтение обновляет кэш порядка.
-2. **Кэш и заголовок окна.** Если панель закрыта, текущая группа определяется по заголовку окна (он начинается с имени группы, в обычных вкладках там имя профиля), а порядок берётся из кэша. Кэш хранится в памяти и в UserDefaults (`namedGroupOrder`). Если заголовок не совпал ни с одним именем из кэша или кэш помечен устаревшим, утилита переходит к источнику 3.
-3. **Меню селектора групп.** Запасной вариант: утилита выводит окно на передний план, нажимает кнопку селектора в тулбаре, читает пункты меню (порядок и отметку ✓) и сразу закрывает меню. Из обычных вкладок профиля (отметка на пункте вида «16 Tabs» или отметки нет) группа не переключается. Источник отключается пунктом меню **Read Tab Group picker when Sidebar is closed** (по умолчанию включён). Без него при закрытой панели и недоступном кэше свайп ничего не делает.
-
-Подтверждение результата зависит от источника. Для Sidebar это выбранная целевая строка. Для кэша и меню селектора это заголовок окна, который должен указывать на целевую группу. Если после нажатия заголовок не совпал ни с исходной, ни с целевой группой, результат считается неподтверждённым, а кэш помечается устаревшим. HUD показывает имя подтверждённой группы при любом источнике.
-
-Первое переключение при закрытой панели может на мгновение показать меню селектора, пока панель ни разу не была открыта или кэш не прогрет. После того как панель была открыта один раз либо меню прочитано, следующие свайпы идут по источнику 2 без мигания. Если порядок групп изменили вне утилиты (из другого окна, через синхронизацию или перестановкой) при закрытой панели, ошибочное нажатие обнаруживается по заголовку после первого перехода и сбрасывает кэш. Кэш общий для всех окон и профилей Safari.
-
-## Сворачивание колонки вкладок
-
-В вертикальной раскладке Safari 27.3 штатной команды скрыть колонку вкладок нет: пункт **View → Always Show Tab Bar** в ней неактивен, а ⇧⌘L управляет только боковой панелью. Поэтому утилита не скрывает колонку, а сворачивает её до минимальной ширины (иконки) и разворачивает обратно.
-
-Переключение запускается комбинацией (по умолчанию **⌃⌥⌘T**; меняется в окне **Settings**: нажмите на поле и введите новую, нужен хотя бы один из ⌃, ⌥, ⌘; она регистрируется только пока Safari активен и в других приложениях не перехватывается) или пунктом **Collapse/Expand Tab Bar** в меню утилиты. Комбинацию отключает пункт **Use … in Safari to Collapse/Expand Tab Bar** в меню (или переключатель в **Settings**). Действует на окно Safari в фокусе. Если колонка шире 120 pt, её ширина запоминается (`tabBarExpandedWidth` в UserDefaults), и колонка сворачивается. Иначе колонка разворачивается до запомненной ширины, по умолчанию 240 pt.
-
-Сначала утилита задаёт `AXValue` у `AXSplitter` рядом с колонкой. Если Safari не принял значение, она перетаскивает разделитель синтетическими событиями мыши и возвращает курсор на место. Для этого нужно разрешение на отправку событий (Accessibility для **safari3000**). Результат подтверждается повторным чтением ширины `TabBar`. При неудаче звучит системный сигнал, а причина появляется в меню утилиты. Диагностика: `safari-probe ax --inspect-splitter` (только чтение) и `safari-probe ax --toggle-tab-bar` (одно переключение).
-
-## Подготовка выпуска
-
-Выпуск распространяется как DMG: образ `safari3000-VERSION.dmg` с именем тома **safari3000**, внутри которого лежат `safari3000.app` и ярлык **Applications**. Рядом создаётся `SHA256SUMS`.
-
-Локально:
-
-```sh
-APP_VERSION=0.3.0 ./script/build_and_run.sh --release
-./script/package_release.sh 0.3.0 'dist/safari3000.app' dist/release --internal
+```bash
+APP_VERSION=0.4.0 ./script/build_and_run.sh --release
+./script/package_release.sh 0.4.0 dist/safari3000.app dist/release --internal
 ```
 
-`--release` собирает универсальный (arm64 и x86_64) бинарник и формирует `dist/safari3000.app` без запуска. `APP_VERSION` задаёт `CFBundleShortVersionString`. Режим `--internal` подписывает приложение ad hoc, годится только для внутренней проверки и блокируется Gatekeeper при первом запуске.
+`--internal` signs with your local certificate, or ad hoc if there is none, and doesn't notarize. Gatekeeper blocks these builds on other Macs (see ["safari3000" Not Opened](#safari3000-not-opened)).
 
-Для внешнего выпуска замените `--internal` на `--developer-id 'Developer ID Application: …' --notary-profile PROFILE`. Скрипт подписывает приложение с hardened runtime, подписывает DMG, отправляет его на нотариализацию и прикрепляет тикет (staple). Профиль создаётся один раз командой `xcrun notarytool store-credentials PROFILE`. Результат проверьте на чистом Mac по чек-листу в [TESTING.md](TESTING.md).
+For a public release, use `--developer-id 'Developer ID Application: …' --notary-profile PROFILE` instead. The script then signs the app with the hardened runtime, signs the DMG, sends it to Apple for notarization and staples the ticket. Create the profile once with `xcrun notarytool store-credentials PROFILE`. Check the result on a clean Mac with the checklist in [TESTING.md](TESTING.md).
 
-Workflow **Release** (`.github/workflows/release.yml`) запускается при пуше тега `vX.Y.Z` или вручную. Он тестирует пакет, собирает приложение, упаковывает DMG и публикует GitHub Release с `safari3000-VERSION.dmg` и `SHA256SUMS`. Если заданы секреты `DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`, `DEVELOPER_ID_IDENTITY`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID` и `NOTARY_PASSWORD`, выпуск подписывается Developer ID и нотариализуется. Без них собирается внутренняя ad hoc версия, и в логе появляется предупреждение.
+### GitHub Actions
 
-Workflow **Swift CI** собирает и тестирует пакет на GitHub-hosted runner `xcode-27` с проверкой SDK. Публичный репозиторий и выпуск потребуют выбранного владельца и отдельных данных выпуска.
+- **Swift CI** builds and tests the package on every push.
+- **Release** runs when you push a `vX.Y.Z` tag, or when you start it by hand. It tests, builds, packages the DMG and publishes a GitHub release. If these repository secrets are set, the release is signed with a Developer ID and notarized: `DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`, `DEVELOPER_ID_IDENTITY`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID`, `NOTARY_PASSWORD`. Without them, it builds an ad hoc signed DMG and logs a warning.

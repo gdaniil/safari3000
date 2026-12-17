@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Управляет записью комбинации: локальные мониторы событий и их снятие.
+/// Manages recording a shortcut: local event monitors and removing them.
 @MainActor
 final class ShortcutRecorderController: ObservableObject {
     @Published private(set) var isRecording = false
@@ -15,7 +15,7 @@ final class ShortcutRecorderController: ObservableObject {
 
     func start(onCapture: @escaping (KeyboardShortcut) -> Void) {
         guard !isRecording else { return }
-        // Клик по самому полю во время записи останавливает её на mouseDown; не даём mouseUp сразу начать заново.
+        // Clicking the field itself while recording stops it on mouseDown; don't let mouseUp start it again right away.
         guard Date().timeIntervalSince(lastStopFromClick) > 0.3 else { return }
         self.onCapture = onCapture
         isRecording = true
@@ -54,7 +54,7 @@ final class ShortcutRecorderController: ObservableObject {
         heldModifiers = ""
     }
 
-    /// Возвращает true, если событие поглощено.
+    /// Returns true if the event was consumed.
     private func handle(_ event: NSEvent) -> Bool {
         guard isRecording else { return false }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
@@ -89,7 +89,7 @@ final class ShortcutRecorderController: ObservableObject {
     }
 }
 
-/// Поле записи комбинации клавиш со сбросом к значению по умолчанию.
+/// A shortcut recording field with a reset to the default.
 struct ShortcutRecorderView: View {
     @Binding var shortcut: KeyboardShortcut
     let defaultShortcut: KeyboardShortcut

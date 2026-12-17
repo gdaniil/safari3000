@@ -1,8 +1,8 @@
 import AppKit
 import ApplicationServices
 
-/// `ax --inspect-splitter`: только чтение. Печатает структуру AXSplitGroup, ширину TabBar и свойства разделителя.
-/// `ax --toggle-tab-bar`: одно явное сворачивание/разворачивание колонки (как горячая клавиша в приложении).
+/// `ax --inspect-splitter`: read-only. Prints the AXSplitGroup structure, the TabBar width and the divider's properties.
+/// `ax --toggle-tab-bar`: one explicit collapse/expand of the column (like the hotkey in the app).
 @MainActor
 func runTabBarInspection(safari: NSRunningApplication, toggle: Bool) -> Int32 {
     print("Activate Safari (Tab Layout: Vertical) within 5 seconds.")

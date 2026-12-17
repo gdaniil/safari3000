@@ -2,13 +2,13 @@ import ApplicationServices
 import Foundation
 import GestureCore
 
-/// Откуда взят порядок именованных групп и текущая группа.
+/// Where the named group order and the current group came from.
 enum GroupSource: String {
-    /// Штатная боковая панель (`LibraryView`).
+    /// Safari's sidebar (`LibraryView`).
     case sidebar
-    /// Кэш порядка и заголовок окна.
+    /// Cached order and the window title.
     case titleCache
-    /// Меню селектора групп в тулбаре, открытое программно и сразу закрытое.
+    /// The group picker menu in the toolbar, opened programmatically and closed right away.
     case picker
 
     var label: String {
@@ -28,15 +28,15 @@ struct ResolvedGroups {
 enum Safari3000Settings {
     static let readPickerKey = "readTabGroupPickerWhenSidebarClosed"
 
-    /// Источник 3. По умолчанию включён.
+    /// Source 3. On by default.
     static var readPickerWhenSidebarClosed: Bool {
         get { UserDefaults.standard.object(forKey: readPickerKey) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: readPickerKey) }
     }
 }
 
-/// Общий кэш порядка именованных групп: память плюс UserDefaults (`namedGroupOrder`).
-/// Флаг устаревания не сохраняется: после перезапуска первое нажатие всё равно проверяется заголовком.
+/// Shared cache of the named group order: in memory plus UserDefaults (`namedGroupOrder`).
+/// The out-of-date flag isn't saved: after a restart, the first press is checked against the title anyway.
 @MainActor
 enum SafariGroupOrderStore {
     private static let defaultsKey = "namedGroupOrder"
@@ -49,7 +49,7 @@ enum SafariGroupOrderStore {
         let stored = defaults.stringArray(forKey: defaultsKey) ?? []
         let loaded = GroupOrderCache.restored(names: stored, sourceRawValue: defaults.string(forKey: sourceKey))
         if loaded.names.isEmpty, !stored.isEmpty {
-            // Кэш старой версии или с командами меню вместо групп: удаляем.
+            // A cache from an older version, or with menu commands instead of groups: remove it.
             defaults.removeObject(forKey: defaultsKey)
             defaults.removeObject(forKey: sourceKey)
         }
@@ -57,7 +57,7 @@ enum SafariGroupOrderStore {
         return loaded
     }
 
-    /// Сайдбар всегда обновляет кэш; меню селектора не перезаписывает кэш из сайдбара.
+    /// The sidebar always updates the cache; the picker menu doesn't overwrite a sidebar cache.
     static func update(names: [String], source: GroupOrderSource) {
         var next = cache
         next.update(names: names, source: source)
@@ -91,15 +91,15 @@ enum SafariGroupOrderStore {
     }
 }
 
-/// Заголовок окна Safari; фоновое окно читается без подъёма.
+/// A Safari window's title; a background window is read without raising it.
 @MainActor
 func safariWindowTitle(_ window: AXUIElement) -> String? {
     AX.string(window, kAXTitleAttribute)
 }
 
-/// Источники 1 и 2: чтения, которым не нужно поднимать окно.
-/// Источник 1 (Sidebar) имеет приоритет и обновляет кэш; источник 2 берёт порядок из кэша,
-/// а текущую группу из заголовка окна. Если ни один не даёт ответа, возвращает nil.
+/// Sources 1 and 2: reads that don't need to raise the window.
+/// Source 1 (Sidebar) takes priority and updates the cache; source 2 takes the order from the cache
+/// and the current group from the window title. If neither gives an answer, returns nil.
 @MainActor
 func resolveGroupsWithoutRaising(in window: AXUIElement) -> ResolvedGroups? {
     if let sidebar = namedSafariGroups(in: window) {
@@ -113,7 +113,7 @@ func resolveGroupsWithoutRaising(in window: AXUIElement) -> ResolvedGroups? {
     return nil
 }
 
-/// Почему источники 1 и 2 не сработали (для диагностики и сообщений).
+/// Why sources 1 and 2 didn't work (for diagnostics and messages).
 @MainActor
 func describeUnresolvedGroups(in window: AXUIElement) -> String {
     switch SafariGroupOrderStore.cache.lookup(title: safariWindowTitle(window)) {
@@ -124,8 +124,8 @@ func describeUnresolvedGroups(in window: AXUIElement) -> String {
     }
 }
 
-/// Полная цепочка: Sidebar, кэш + заголовок и, если разрешено, меню селектора.
-/// Источник 3 требует, чтобы `window` уже было главным окном; завершение приходит асинхронно.
+/// The full chain: Sidebar, cache + title and, if allowed, the picker menu.
+/// Source 3 requires `window` to already be the main window; completion arrives asynchronously.
 @MainActor
 func resolveNamedGroups(
     in window: AXUIElement,
@@ -152,7 +152,7 @@ func resolveNamedGroups(
 
 enum SafariGroupResolution {
     case resolved(ResolvedGroups)
-    /// Список групп получен, но текущие вкладки не принадлежат именованной группе.
+    /// The group list was read, but the current tabs don't belong to a named group.
     case notInNamedGroup
     case unavailable(String)
 }

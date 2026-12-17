@@ -3,11 +3,11 @@ import ApplicationServices
 
 let safariBundleIdentifier = "com.apple.Safari"
 
-/// Таймаут AX-сообщений к Safari. Без него занятый Safari блокирует главный поток
-/// (а с ним и event tap) на стандартные ~6 с.
+/// Timeout for AX messages to Safari. Without it, a busy Safari blocks the main thread
+/// (and the event tap with it) for the default ~6 s.
 let safariAXMessagingTimeout: Float = 0.25
 
-/// Небольшой набор чтений AX-атрибутов, общий для всех модулей приложения.
+/// A small set of AX attribute reads shared by all of the app's modules.
 enum AX {
     static func value(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
         var result: CFTypeRef?
@@ -44,7 +44,7 @@ enum AX {
 
     static func identifier(_ element: AXUIElement) -> String? { string(element, kAXIdentifierAttribute) }
 
-    /// Рамка элемента в экранных координатах; nil при нулевом или нечисловом размере.
+    /// The element's frame in screen coordinates; nil for a zero or non-numeric size.
     static func frame(of element: AXUIElement) -> CGRect? {
         guard let position = value(element, kAXPositionAttribute),
               let size = value(element, kAXSizeAttribute),
@@ -59,7 +59,7 @@ enum AX {
         return CGRect(origin: origin, size: extent)
     }
 
-    /// Элемент приложения Safari с ограниченным таймаутом сообщений.
+    /// The Safari application element with a limited message timeout.
     static func safariApplication(pid: pid_t) -> AXUIElement {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, safariAXMessagingTimeout)
@@ -77,7 +77,7 @@ func safariAXTrusted() -> Bool {
     return AXIsProcessTrusted()
 }
 
-/// Safari, если он сейчас активное (frontmost) приложение.
+/// Safari, if it's currently the active (frontmost) app.
 @MainActor
 func frontmostSafari() -> NSRunningApplication? {
     guard let app = NSWorkspace.shared.frontmostApplication,

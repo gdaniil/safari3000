@@ -8,8 +8,8 @@ private final class GroupResolutionBox {
 }
 
 /// `safari-probe ax --inspect-group-state [--allow-picker]`.
-/// Показывает, какой источник дал бы порядок и текущую группу для окна в фокусе. Ничего не нажимает
-/// в Safari; единственное исключение — открытие и немедленное закрытие меню селектора при `--allow-picker`.
+/// Shows which source would give the order and current group for the focused window. Presses nothing
+/// in Safari; the only exception is opening and immediately closing the picker menu with `--allow-picker`.
 @MainActor
 func runGroupStateInspection(allowPicker: Bool, safari: NSRunningApplication) -> Int32 {
     print("Activate Safari within 5 seconds. Group names are private local output.")

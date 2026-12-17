@@ -8,9 +8,9 @@ enum TabGroupMenuAttempt {
     case accepted
 }
 
-/// Команды меню действуют на главное окно Safari. Если нужное окно не в фокусе,
-/// поднимает его и ждёт (опрос на main run loop, до ~300 мс), пока оно станет focused.
-/// `completion` получает nil при успехе или причину отказа.
+/// Menu commands act on Safari's main window. If the target window isn't focused,
+/// raises it and waits (polling on the main run loop, up to ~300 ms) until it becomes focused.
+/// `completion` gets nil on success or the reason for failure.
 @MainActor
 func makeSafariWindowMain(_ window: AXUIElement, completion: @escaping @MainActor (String?) -> Void) {
     guard let safari = frontmostSafari(), AX.role(window) == "AXWindow" else {
@@ -36,8 +36,8 @@ func makeSafariWindowMain(_ window: AXUIElement, completion: @escaping @MainActo
     DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(30)) { poll(9) }
 }
 
-/// Ищет пункт меню по `AXMenuItemCmdVirtualKey` (125 вперёд, 126 назад) среди пунктов
-/// первого уровня верхних меню; английские названия используются только как подсказка.
+/// Finds the menu item by `AXMenuItemCmdVirtualKey` (125 forward, 126 back) among the
+/// top-level items of the top menus; English titles are used only as a hint.
 @MainActor
 private func findTabGroupCommand(
     _ direction: SwipeDirection, menuBar: AXUIElement
@@ -65,7 +65,7 @@ private func findTabGroupCommand(
     return (nil, "Could not identify one verified group command.")
 }
 
-/// Нажимает команду смены группы. Окно `window` должно быть focused (см. `makeSafariWindowMain`).
+/// Presses the group switch command. `window` must be focused (see `makeSafariWindowMain`).
 @MainActor
 func pressSafariTabGroupMenuCommand(
     _ direction: SwipeDirection,

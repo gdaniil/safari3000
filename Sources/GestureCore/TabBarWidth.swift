@@ -1,11 +1,11 @@
-/// Решение для переключения ширины вертикальной колонки вкладок Safari:
-/// широкая колонка сворачивается до минимума (иконки), узкая разворачивается обратно.
+/// Decision for toggling the width of Safari's vertical tab column:
+/// a wide column collapses to its minimum (icons), a narrow one expands back.
 public struct TabBarWidthPolicy: Sendable, Equatable {
-    /// Колонка уже этого порога считается свёрнутой.
+    /// A column narrower than this threshold counts as collapsed.
     public var collapsedThreshold: Double
-    /// Запрашиваемая ширина при сворачивании; Safari сам ограничит её своим минимумом.
+    /// Width requested when collapsing; Safari clamps it to its own minimum.
     public var collapsedRequest: Double
-    /// Ширина разворачивания, если запомненной нет или она неправдоподобна.
+    /// Width to expand to if none is remembered or the remembered one is implausible.
     public var defaultExpandedWidth: Double
 
     public init(collapsedThreshold: Double = 120, collapsedRequest: Double = 0, defaultExpandedWidth: Double = 240) {
@@ -16,12 +16,12 @@ public struct TabBarWidthPolicy: Sendable, Equatable {
 }
 
 public enum TabBarToggle: Equatable, Sendable {
-    /// Свернуть; `remember` — текущая ширина, которую нужно сохранить для разворачивания.
+    /// Collapse; `remember` is the current width to save for expanding later.
     case collapse(targetWidth: Double, remember: Double)
     case expand(targetWidth: Double)
 }
 
-/// Возвращает nil, если текущая ширина нечисловая или неположительная.
+/// Returns nil if the current width is non-numeric or not positive.
 public func tabBarToggle(
     currentWidth: Double,
     rememberedExpandedWidth: Double?,
@@ -32,7 +32,7 @@ public func tabBarToggle(
     if currentWidth > policy.collapsedThreshold {
         return .collapse(targetWidth: policy.collapsedRequest, remember: currentWidth)
     }
-    // Запомненная ширина годится, только если она шире порога и оставляет место для страницы.
+    // The remembered width is valid only if it's above the threshold and leaves room for the page.
     let limit = windowWidth.isFinite && windowWidth > 0 ? windowWidth * 0.6 : .infinity
     let candidate = rememberedExpandedWidth.flatMap { width -> Double? in
         width.isFinite && width > policy.collapsedThreshold && width <= limit ? width : nil
@@ -40,8 +40,8 @@ public func tabBarToggle(
     return .expand(targetWidth: candidate ?? min(policy.defaultExpandedWidth, limit))
 }
 
-/// Переводит желаемую ширину колонки в значение разделителя (AXValue у AXSplitter),
-/// сохраняя наблюдаемое смещение между текущим значением и текущей шириной.
+/// Converts the desired column width into a divider value (AXValue of AXSplitter),
+/// keeping the observed offset between the current value and the current width.
 public func splitterValue(forWidth width: Double, currentWidth: Double, currentSplitterValue: Double) -> Double {
     max(0, width + (currentSplitterValue - currentWidth))
 }

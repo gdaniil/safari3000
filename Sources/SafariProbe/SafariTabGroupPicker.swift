@@ -5,17 +5,17 @@ import GestureCore
 
 enum SafariPickerOutcome {
     case read(SafariNamedGroupState)
-    /// Порядок прочитан, но отметка не на именованной группе (обычные вкладки или отметки нет).
+    /// The order was read, but the checkmark isn't on a named group (ungrouped tabs, or no checkmark).
     case notInNamedGroup
     case unavailable(String)
 }
 
 private let pickerIdentifierPrefix = "TabGroupPickerButton?TabGroup="
 private let pickerMenuItemLimit = 300
-private let pickerAppearPollSteps = 5          // 5 x 30 мс = 150 мс
+private let pickerAppearPollSteps = 5          // 5 x 30 ms = 150 ms
 private let pickerPollInterval: DispatchTimeInterval = .milliseconds(30)
 
-/// Кнопка селектора групп в тулбаре окна: единственный AXMenuButton с нужным идентификатором.
+/// The group picker button in the window toolbar: the only AXMenuButton with the expected identifier.
 @MainActor
 func safariTabGroupPicker(in window: AXUIElement) -> AXUIElement? {
     let toolbars = AX.children(window).filter { AX.role($0) == "AXToolbar" }
@@ -28,8 +28,8 @@ func safariTabGroupPicker(in window: AXUIElement) -> AXUIElement? {
     return pickers.count == 1 ? pickers[0] : nil
 }
 
-/// Открытое меню селектора. Основной признак — `AXShownMenuUIElement`.
-/// Дочерний AXMenu используется только если его не было до нажатия (`allowChildFallback`).
+/// The open picker menu. The main signal is `AXShownMenuUIElement`.
+/// A child AXMenu is used only if it wasn't there before the press (`allowChildFallback`).
 @MainActor
 private func openPickerMenu(of picker: AXUIElement, allowChildFallback: Bool) -> AXUIElement? {
     if let shown = AX.element(picker, kAXShownMenuUIElementAttribute), !AX.children(shown).isEmpty { return shown }
@@ -68,8 +68,8 @@ private func postEscape(toPid pid: pid_t) {
     up.postToPid(pid)
 }
 
-/// Закрывает меню: `AXCancel`; если действие не принято или меню осталось открытым, Escape в Safari.
-/// Опрос на main run loop, до ~120 мс. `completion(true)` — меню закрыто.
+/// Closes the menu: `AXCancel`; if the action isn't accepted or the menu stays open, Escape in Safari.
+/// Polls on the main run loop, up to ~120 ms. `completion(true)` means the menu is closed.
 @MainActor
 private func closePickerMenu(
     _ menu: AXUIElement, picker: AXUIElement, allowChildFallback: Bool, pid: pid_t,
@@ -95,10 +95,10 @@ private func closePickerMenu(
     DispatchQueue.main.asyncAfter(deadline: .now() + pickerPollInterval) { check(0) }
 }
 
-/// Источник 3. Окно `window` уже должно быть главным (focused).
-/// Нажимает селектор, читает пункты, сразу закрывает меню и обновляет кэш порядка.
-/// Меню на мгновение появляется на экране; команда смены группы не нажимается,
-/// пока меню не закрыто.
+/// Source 3. `window` must already be the main (focused) window.
+/// Presses the picker, reads the items, closes the menu right away and updates the order cache.
+/// The menu appears on screen for a moment; the group switch command isn't pressed
+/// until the menu is closed.
 @MainActor
 func readGroupsFromPicker(
     in window: AXUIElement,
@@ -127,7 +127,7 @@ func readGroupsFromPicker(
     let allowChild = !childMenuExisted
     guard isSessionActive() else { return }
     let press = AXUIElementPerformAction(picker, kAXPressAction as CFString)
-    // Safari может держать вызов, пока меню открыто; тайм-аут AX не означает, что меню не открылось.
+    // Safari may hold the call while the menu is open; an AX timeout doesn't mean the menu didn't open.
     guard press == .success || press == .cannotComplete else {
         completion(.unavailable("AXPress on the Tab Group picker returned error \(press.rawValue)."))
         return
@@ -154,7 +154,7 @@ func readGroupsFromPicker(
                 finish(.unavailable("Tab Group picker menu is ambiguous."), menu: menu)
                 return
             }
-            // Список из сайдбара авторитетен: меню нужно только ради отмеченного заголовка.
+            // The sidebar list is authoritative: the menu is only needed for the checked title.
             guard let merged = mergePickerReading(reading, cache: SafariGroupOrderStore.cache) else {
                 finish(.unavailable("The Tab Group picker's selected group is not in the Sidebar group list."), menu: menu)
                 return
@@ -174,7 +174,7 @@ func readGroupsFromPicker(
             DispatchQueue.main.asyncAfter(deadline: .now() + pickerPollInterval) { poll(remaining - 1) }
         } else {
             completion(.unavailable("Tab Group picker menu did not appear."))
-            // Меню могло открыться с опозданием; не оставляем его висеть.
+            // The menu may have opened late; don't leave it hanging.
             DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(150)) {
                 if let late = openPickerMenu(of: picker, allowChildFallback: allowChild) {
                     closePickerMenu(late, picker: picker, allowChildFallback: allowChild, pid: pid) { _ in }

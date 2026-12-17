@@ -3,7 +3,7 @@ import ApplicationServices
 
 struct SafariGestureRegion {
     let window: AXUIElement
-    /// Токен окна из `SafariWindowRegistry`; не зависит от AXIdentifier.
+    /// Window token from `SafariWindowRegistry`; doesn't depend on AXIdentifier.
     let context: String
     let bounds: CGRect
     let tabBarBounds: CGRect
@@ -14,8 +14,8 @@ enum SafariRegionInspection {
     case unavailable(String)
 }
 
-/// Идентичность окна — сам AXUIElement (сравнение через CFEqual).
-/// Реестр выдаёт для него стабильный токен для `SwipeEvent.context`.
+/// A window's identity is the AXUIElement itself (compared with CFEqual).
+/// The registry gives it a stable token for `SwipeEvent.context`.
 @MainActor
 enum SafariWindowRegistry {
     private static var entries: [(window: AXUIElement, id: Int)] = []
@@ -31,8 +31,8 @@ enum SafariWindowRegistry {
     }
 }
 
-/// Окно Safari под указателем без hit-test: kAXWindows упорядочен спереди назад,
-/// берём первое не свёрнутое окно, чья рамка содержит точку. Содержимое страницы не трогается.
+/// The Safari window under the pointer without a hit test: kAXWindows is ordered front to back,
+/// so take the first non-minimized window whose frame contains the point. Page content isn't touched.
 @MainActor
 func safariWindow(containing point: CGPoint, app: AXUIElement) -> AXUIElement? {
     for window in AX.elements(app, kAXWindowsAttribute) ?? [] {
@@ -43,7 +43,7 @@ func safariWindow(containing point: CGPoint, app: AXUIElement) -> AXUIElement? {
     return nil
 }
 
-/// Дешёвая рамка списка вкладок: окно -> единственный AXSplitGroup -> TabBar, без чтения строк.
+/// Cheap tab list frame: window -> the only AXSplitGroup -> TabBar, without reading rows.
 @MainActor
 func safariTabBarFrame(in window: AXUIElement) -> CGRect? {
     let splits = AX.children(window).filter { AX.role($0) == "AXSplitGroup" }
@@ -55,8 +55,8 @@ func safariTabBarFrame(in window: AXUIElement) -> CGRect? {
     return AX.frame(of: bars[0])
 }
 
-/// Область жеста для окна Safari под указателем. Safari должен быть активным приложением.
-/// Полный расчёт с видимыми строками выполняется только если указатель внутри рамки TabBar.
+/// Gesture region for the Safari window under the pointer. Safari must be the active app.
+/// The full calculation with visible rows runs only if the pointer is inside the TabBar frame.
 @MainActor
 func inspectSafariGestureRegion(at point: CGPoint, requireVisibleRows: Bool = true) -> SafariRegionInspection {
     guard let safari = frontmostSafari() else { return .unavailable("Safari inactive") }

@@ -6,7 +6,7 @@ struct SafariNamedGroupState {
     let selectedIndex: Int
 }
 
-/// Читает именованные группы из штатного сайдбара указанного окна Safari.
+/// Reads named groups from the sidebar of the given Safari window.
 @MainActor
 func namedSafariGroups(in window: AXUIElement) -> SafariNamedGroupState? {
     guard AX.role(window) == "AXWindow" else { return nil }
@@ -79,7 +79,7 @@ func namedSafariGroups(in window: AXUIElement) -> SafariNamedGroupState? {
         }
         names.append(name)
     }
-    // Окно должно всё ещё существовать.
+    // The window must still exist.
     guard let index, AX.role(window) != nil else { return nil }
     return SafariNamedGroupState(names: names, selectedIndex: index)
 }

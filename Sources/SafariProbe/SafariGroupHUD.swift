@@ -8,9 +8,9 @@ final class SafariGroupHUD {
         override var canBecomeMain: Bool { false }
     }
 
-    /// Расстояние от точки курсора до угла подписи.
+    /// Distance from the cursor point to the label's corner.
     private static let cursorGap: CGFloat = 6
-    /// Прозрачное поле вокруг подписи внутри панели: место для тени и для анимации масштаба.
+    /// Transparent margin around the label inside the panel: room for the shadow and the scale animation.
     private static let margin: CGFloat = 12
     private static let pillHeight: CGFloat = 32
     private static let visibleDuration: Duration = .milliseconds(1500)
@@ -24,7 +24,7 @@ final class SafariGroupHUD {
         panel = HUDPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        // Тень рисует SwiftUI: тень окна не успевает за масштабом содержимого.
+        // SwiftUI draws the shadow: the window shadow can't keep up with the content's scale.
         panel.hasShadow = false
         panel.isFloatingPanel = true
         panel.ignoresMouseEvents = true
@@ -45,13 +45,13 @@ final class SafariGroupHUD {
         let measured = (groupName as NSString).size(withAttributes: [.font: font]).width
         let width = min(max(24 + ceil(measured), 48), max(1, bounds.width - 16), 400)
         let height = Self.pillHeight
-        // Подпись — справа снизу от курсора, но не за краем экрана.
+        // The label goes below and to the right of the cursor, but not past the screen edge.
         let pillX = min(max(point.x + Self.cursorGap, bounds.minX + 8), bounds.maxX - width - 8)
         let pillY = min(max(point.y - height - Self.cursorGap, bounds.minY + 8), bounds.maxY - height - 8)
         let m = Self.margin
         let frame = NSRect(x: pillX - m, y: pillY - m, width: width + 2 * m, height: height + 2 * m)
 
-        // Точка курсора в координатах подписи (SwiftUI: начало вверху слева): из неё подпись растёт и в неё уходит.
+        // The cursor point in label coordinates (SwiftUI: origin at top left): the label grows from it and shrinks back into it.
         let anchor = UnitPoint(x: (point.x - pillX) / width, y: (pillY + height - point.y) / height)
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 

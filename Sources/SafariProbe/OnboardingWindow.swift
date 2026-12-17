@@ -1,12 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// Окно первого запуска: выдача разрешений и кнопка «Done».
+/// First launch window: granting permissions and a "Done" button.
 @MainActor
 final class OnboardingWindowController: NSObject, NSWindowDelegate {
     static let shared = OnboardingWindowController()
 
-    /// Вызывается после нажатия «Done». К этому моменту окно уже закрыто.
+    /// Called after "Done" is clicked. By then the window is already closed.
     var onDone: () -> Void = {}
 
     private var window: NSWindow?
