@@ -27,6 +27,17 @@ func runTabBarInspection(safari: NSRunningApplication, toggle: Bool) -> Int32 {
         }
     }
     print("window bounds=\(AX.frame(of: window).map { "\($0)" } ?? "unavailable")")
+    print("window AXFullScreen=\(AX.bool(window, "AXFullScreen").map { "\($0)" } ?? "unavailable")")
+    for child in AX.children(window) {
+        print("window child role=\(AX.role(child) ?? "none") bounds=\(AX.frame(of: child).map { "\($0)" } ?? "unavailable")")
+    }
+    for other in AX.elements(app, kAXWindowsAttribute) ?? [] where !CFEqual(other, window) {
+        print("other window role=\(AX.role(other) ?? "none") bounds=\(AX.frame(of: other).map { "\($0)" } ?? "unavailable")")
+    }
+    switch safariGestureRegion(in: window) {
+    case let .available(region): print("gesture region available: bounds=\(region.bounds) tabBar=\(region.tabBarBounds)")
+    case let .unavailable(reason): print("gesture region unavailable: \(reason)")
+    }
     let splits = AX.children(window).filter { AX.role($0) == "AXSplitGroup" }
     print("AXSplitGroup count=\(splits.count)")
     for split in splits {

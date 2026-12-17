@@ -98,10 +98,21 @@ struct SettingsView: View {
                     Button("Quit safari3000") { NSApp.terminate(nil) }
                 }
             }
+
+            Section {
+                Text("safari3000 version \(appVersion)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
         }
         .formStyle(.grouped)
         .scrollDisabled(true)
-        .frame(width: 460, height: 540)
+        .frame(width: 460, height: 580)
+    }
+
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
     }
 
     private var statusColor: Color {
