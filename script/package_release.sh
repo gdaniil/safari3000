@@ -49,13 +49,60 @@ else
   /usr/bin/codesign --force --options runtime --timestamp --sign "$identity" "$app"
 fi
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
-# DMG with the app and an /Applications symlink for drag-to-install.
+# DMG with the app, an /Applications symlink for drag-to-install and a styled window.
 stage="$tmp/dmg-root"
-mkdir -p "$stage"
+mkdir -p "$stage/.background"
 /usr/bin/ditto "$app" "$stage/safari3000.app"
 ln -s /Applications "$stage/Applications"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+/bin/cp "$here/dmg/terminal-command.txt" "$stage/Terminal command.txt"
+/usr/bin/swift "$here/dmg/make_background.swift" "$tmp/bg.png" 1 >/dev/null
+/usr/bin/swift "$here/dmg/make_background.swift" "$tmp/bg@2x.png" 2 >/dev/null
+/usr/bin/tiffutil -cathidpicheck "$tmp/bg.png" "$tmp/bg@2x.png" -out "$stage/.background/background.tiff" >/dev/null 2>&1
+rw="$tmp/rw.dmg"
+/usr/bin/hdiutil create -volname 'safari3000' -srcfolder "$stage" -fs HFS+ -format UDRW -size 64m -ov "$rw" >/dev/null
+# Mount where Finder can see it and let Finder write the window layout (.DS_Store).
+mnt=$(/usr/bin/hdiutil attach -readwrite -noverify -noautoopen "$rw" | /usr/bin/awk -F'\t' '/\/Volumes\//{print $NF; exit}')
+[[ -d "$mnt" ]] || { echo 'Could not mount the writable DMG.' >&2; exit 1; }
+volume=$(basename "$mnt")
+/usr/bin/osascript - "$volume" <<'APPLESCRIPT'
+on run argv
+  set volumeName to item 1 of argv
+  tell application "Finder"
+    tell disk volumeName
+      open
+      delay 2
+      set current view of container window to icon view
+      set toolbar visible of container window to false
+      set statusbar visible of container window to false
+      set the bounds of container window to {200, 120, 860, 718}
+      set opts to the icon view options of container window
+      set arrangement of opts to not arranged
+      set icon size of opts to 100
+      set text size of opts to 13
+      set background picture of opts to file ".background:background.tiff"
+      set position of item "safari3000.app" of container window to {170, 165}
+      set position of item "Applications" of container window to {490, 165}
+      set position of item "Terminal command.txt" of container window to {330, 470}
+      try
+        set position of item ".background" of container window to {170, 900}
+      end try
+      update without registering applications
+      delay 1
+      close
+    end tell
+  end tell
+end run
+APPLESCRIPT
+for _ in {1..20}; do [[ -f "$mnt/.DS_Store" ]] && break; sleep 0.5; done
+[[ -f "$mnt/.DS_Store" ]] || { echo 'Finder did not save the DMG window layout.' >&2; exit 1; }
+/bin/rm -rf "$mnt/.fseventsd"
+/bin/chmod -Rf go-w "$mnt" || true
+/bin/sync
+/usr/bin/hdiutil detach "$mnt" -quiet || /usr/bin/hdiutil detach "$mnt" -force -quiet
+mnt=
 built="$tmp/release.dmg"
-/usr/bin/hdiutil create -volname 'safari3000' -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$built" >/dev/null
+/usr/bin/hdiutil convert "$rw" -format UDZO -imagekey zlib-level=9 -o "$built" >/dev/null
 if [[ "$mode" == --developer-id ]]; then
   /usr/bin/codesign --force --timestamp --sign "$identity" "$built"
   /usr/bin/codesign --verify --strict --verbose=2 "$built"
@@ -72,6 +119,7 @@ mkdir -p "$mnt"
 /usr/bin/hdiutil attach -nobrowse -readonly -noverify -mountpoint "$mnt" "$built" >/dev/null
 [[ -d "$mnt/safari3000.app" ]] || { echo 'DMG is missing safari3000.app.' >&2; exit 1; }
 [[ -L "$mnt/Applications" && $(readlink "$mnt/Applications") == /Applications ]] || { echo 'DMG is missing the Applications symlink.' >&2; exit 1; }
+[[ -f "$mnt/.background/background.tiff" && -f "$mnt/.DS_Store" && -f "$mnt/Terminal command.txt" ]] || { echo 'DMG is missing its window layout.' >&2; exit 1; }
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$mnt/safari3000.app"
 /usr/bin/hdiutil detach "$mnt" -quiet
 mnt=

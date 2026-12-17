@@ -1,0 +1,7 @@
+If macOS says it can't open safari3000, copy the app to Applications first,
+then run this command once in Terminal:
+
+xattr -dr com.apple.quarantine /Applications/safari3000.app
+
+It only removes the "downloaded from the internet" tag from safari3000.
+Nothing else on your Mac changes.
