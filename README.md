@@ -4,23 +4,23 @@
 
 ## Установка
 
-1. Скачайте `SafariSpaces-VERSION.dmg` со страницы **Releases** репозитория на GitHub. Рядом лежит `SHA256SUMS` для проверки контрольной суммы (`shasum -a 256 -c SHA256SUMS`).
-2. Откройте DMG двойным щелчком. В окне образа будут **Safari Spaces.app** и ярлык **Applications**.
-3. Перетащите **Safari Spaces.app** на ярлык **Applications**.
-4. Извлеките образ (кнопка извлечения рядом с **Safari Spaces** в боковой панели Finder) и удалите DMG, если он больше не нужен.
-5. Запустите **Safari Spaces** из папки «Программы» (`/Applications`). Приложение появится в строке меню.
+1. Скачайте `safari3000-VERSION.dmg` со страницы **Releases** репозитория на GitHub. Рядом лежит `SHA256SUMS` для проверки контрольной суммы (`shasum -a 256 -c SHA256SUMS`).
+2. Откройте DMG двойным щелчком. В окне образа будут **safari3000.app** и ярлык **Applications**.
+3. Перетащите **safari3000.app** на ярлык **Applications**.
+4. Извлеките образ (кнопка извлечения рядом с **safari3000** в боковой панели Finder) и удалите DMG, если он больше не нужен.
+5. Запустите **safari3000** из папки «Программы» (`/Applications`). Приложение появится в строке меню.
 
 ### Gatekeeper
 
-DMG с подписью Developer ID и нотариализацией открывается обычным образом. Внутренняя сборка подписана ad hoc, и при первом запуске macOS заблокирует её. Откройте **System Settings → Privacy & Security**, найдите сообщение о заблокированном **Safari Spaces** и нажмите **Open Anyway**, затем подтвердите запуск. В macOS 15 и новее контекстное меню **Open** (правый щелчок) этот запрет больше не обходит.
+DMG с подписью Developer ID и нотариализацией открывается обычным образом. Внутренняя сборка подписана ad hoc, и при первом запуске macOS заблокирует её. Откройте **System Settings → Privacy & Security**, найдите сообщение о заблокированном **safari3000** и нажмите **Open Anyway**, затем подтвердите запуск. В macOS 15 и новее контекстное меню **Open** (правый щелчок) этот запрет больше не обходит.
 
 ### Разрешения
 
-В macOS 27.3 в **System Settings → Privacy & Security → System & App Protection Override** добавьте `/Applications/Safari Spaces.app` и через **Choose Apps** выберите Safari. В меню утилиты пункт **Open Input Monitoring Settings…** открывает настройку входного потока. Разрешите **Safari Spaces**, затем при необходимости перезапустите приложение или выберите **Resume**. После обновления ad hoc сборки подпись меняется, поэтому macOS может запросить разрешения снова: удалите старую запись и добавьте приложение заново.
+В macOS 27.3 в **System Settings → Privacy & Security → System & App Protection Override** добавьте `/Applications/safari3000.app` и через **Choose Apps** выберите Safari. В меню утилиты пункт **Open Input Monitoring Settings…** открывает настройку входного потока. Разрешите **safari3000**, затем при необходимости перезапустите приложение или выберите **Resume**. После обновления ad hoc сборки подпись меняется, поэтому macOS может запросить разрешения снова: удалите старую запись и добавьте приложение заново.
 
 ### Обновление и удаление
 
-Для обновления закройте **Safari Spaces** (пункт выхода в меню утилиты), скачайте новый DMG и перетащите приложение в **Applications** с заменой. Для удаления закройте приложение и переместите `/Applications/Safari Spaces.app` в Корзину. Записи в **Privacy & Security** при желании удалите вручную.
+Для обновления закройте **safari3000** (пункт выхода в меню утилиты), скачайте новый DMG и перетащите приложение в **Applications** с заменой. Для удаления закройте приложение и переместите `/Applications/safari3000.app` в Корзину. Записи в **Privacy & Security** при желании удалите вручную.
 
 ## Локальная сборка приложения
 
@@ -28,9 +28,9 @@ DMG с подписью Developer ID и нотариализацией откр�
 ./script/build_and_run.sh
 ```
 
-Скрипт собирает и запускает `dist/Safari Spaces.app`. Он подписывает локальный артефакт ad hoc. Для одной сборки используйте `--build-only`, для запуска с проверкой процесса — `--verify`. В Codex доступна команда **Run**.
+Скрипт собирает и запускает `dist/safari3000.app`. Он подписывает локальный артефакт ad hoc. Для одной сборки используйте `--build-only`, для запуска с проверкой процесса — `--verify`. В Codex доступна команда **Run**.
 
-Приложение появится в строке меню как **Safari Spaces**. Разрешения Terminal, использованные для диагностики, не переносятся на новый bundle. В macOS 27.3 в **System Settings → Privacy & Security → System & App Protection Override** добавьте `dist/Safari Spaces.app` и через **Choose Apps** выберите Safari. В меню утилиты пункт **Open Input Monitoring Settings…** открывает настройку входного потока. Разрешите **Safari Spaces**, затем при необходимости перезапустите приложение или выберите **Resume**. После пересборки с локальной ad hoc подписью macOS может запросить разрешения снова.
+Приложение появится в строке меню как **safari3000**. Разрешения Terminal, использованные для диагностики, не переносятся на новый bundle. В macOS 27.3 в **System Settings → Privacy & Security → System & App Protection Override** добавьте `dist/safari3000.app` и через **Choose Apps** выберите Safari. В меню утилиты пункт **Open Input Monitoring Settings…** открывает настройку входного потока. Разрешите **safari3000**, затем при необходимости перезапустите приложение или выберите **Resume**. После пересборки с локальной ad hoc подписью macOS может запросить разрешения снова.
 
 Приложение показывает имя после подтверждения выбранной строки в Safari. Для macOS 26+ HUD использует Liquid Glass, для более ранних систем — системный материал. Работа с Safari подтверждалась на macOS и Safari 27.3. Сборка для публичного распространения потребует Developer ID и нотариализации.
 
@@ -73,23 +73,23 @@ swift test
 
 Переключение запускается комбинацией **⌃⌥⌘T** (она регистрируется только пока Safari активен и в других приложениях не перехватывается) или пунктом **Collapse/Expand Tab Bar** в меню утилиты. Комбинацию отключает пункт **Use ⌃⌥⌘T in Safari to Collapse/Expand Tab Bar**. Действует на окно Safari в фокусе. Если колонка шире 120 pt, её ширина запоминается (`tabBarExpandedWidth` в UserDefaults), и колонка сворачивается. Иначе колонка разворачивается до запомненной ширины, по умолчанию 240 pt.
 
-Сначала утилита задаёт `AXValue` у `AXSplitter` рядом с колонкой. Если Safari не принял значение, она перетаскивает разделитель синтетическими событиями мыши и возвращает курсор на место. Для этого нужно разрешение на отправку событий (Accessibility для **Safari Spaces**). Результат подтверждается повторным чтением ширины `TabBar`. При неудаче звучит системный сигнал, а причина появляется в меню утилиты. Диагностика: `safari-probe ax --inspect-splitter` (только чтение) и `safari-probe ax --toggle-tab-bar` (одно переключение).
+Сначала утилита задаёт `AXValue` у `AXSplitter` рядом с колонкой. Если Safari не принял значение, она перетаскивает разделитель синтетическими событиями мыши и возвращает курсор на место. Для этого нужно разрешение на отправку событий (Accessibility для **safari3000**). Результат подтверждается повторным чтением ширины `TabBar`. При неудаче звучит системный сигнал, а причина появляется в меню утилиты. Диагностика: `safari-probe ax --inspect-splitter` (только чтение) и `safari-probe ax --toggle-tab-bar` (одно переключение).
 
 ## Подготовка выпуска
 
-Выпуск распространяется как DMG: образ `SafariSpaces-VERSION.dmg` с именем тома **Safari Spaces**, внутри которого лежат `Safari Spaces.app` и ярлык **Applications**. Рядом создаётся `SHA256SUMS`.
+Выпуск распространяется как DMG: образ `safari3000-VERSION.dmg` с именем тома **safari3000**, внутри которого лежат `safari3000.app` и ярлык **Applications**. Рядом создаётся `SHA256SUMS`.
 
 Локально:
 
 ```sh
 APP_VERSION=0.1.0 ./script/build_and_run.sh --release
-./script/package_release.sh 0.1.0 'dist/Safari Spaces.app' dist/release --internal
+./script/package_release.sh 0.1.0 'dist/safari3000.app' dist/release --internal
 ```
 
-`--release` собирает универсальный (arm64 и x86_64) бинарник и формирует `dist/Safari Spaces.app` без запуска. `APP_VERSION` задаёт `CFBundleShortVersionString`. Режим `--internal` подписывает приложение ad hoc, годится только для внутренней проверки и блокируется Gatekeeper при первом запуске.
+`--release` собирает универсальный (arm64 и x86_64) бинарник и формирует `dist/safari3000.app` без запуска. `APP_VERSION` задаёт `CFBundleShortVersionString`. Режим `--internal` подписывает приложение ad hoc, годится только для внутренней проверки и блокируется Gatekeeper при первом запуске.
 
 Для внешнего выпуска замените `--internal` на `--developer-id 'Developer ID Application: …' --notary-profile PROFILE`. Скрипт подписывает приложение с hardened runtime, подписывает DMG, отправляет его на нотариализацию и прикрепляет тикет (staple). Профиль создаётся один раз командой `xcrun notarytool store-credentials PROFILE`. Результат проверьте на чистом Mac по чек-листу в [TESTING.md](TESTING.md).
 
-Workflow **Release** (`.github/workflows/release.yml`) запускается при пуше тега `vX.Y.Z` или вручную. Он тестирует пакет, собирает приложение, упаковывает DMG и публикует GitHub Release с `SafariSpaces-VERSION.dmg` и `SHA256SUMS`. Если заданы секреты `DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`, `DEVELOPER_ID_IDENTITY`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID` и `NOTARY_PASSWORD`, выпуск подписывается Developer ID и нотариализуется. Без них собирается внутренняя ad hoc версия, и в логе появляется предупреждение.
+Workflow **Release** (`.github/workflows/release.yml`) запускается при пуше тега `vX.Y.Z` или вручную. Он тестирует пакет, собирает приложение, упаковывает DMG и публикует GitHub Release с `safari3000-VERSION.dmg` и `SHA256SUMS`. Если заданы секреты `DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`, `DEVELOPER_ID_IDENTITY`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID` и `NOTARY_PASSWORD`, выпуск подписывается Developer ID и нотариализуется. Без них собирается внутренняя ad hoc версия, и в логе появляется предупреждение.
 
 Workflow **Swift CI** собирает и тестирует пакет на GitHub-hosted runner `xcode-27` с проверкой SDK. Публичный репозиторий и выпуск потребуют выбранного владельца и отдельных данных выпуска.

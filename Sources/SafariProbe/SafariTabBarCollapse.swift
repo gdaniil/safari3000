@@ -135,8 +135,8 @@ final class SafariTabBarCollapser {
             if case .failed = result {
                 guard self.dragSplitter(layout, toWidth: target) else {
                     finish(.failed(usedAX
-                        ? "Safari ignored the splitter value and dragging is unavailable (allow Safari Spaces in Accessibility to post mouse events)."
-                        : "Splitter is not settable and dragging is unavailable (allow Safari Spaces in Accessibility to post mouse events)."))
+                        ? "Safari ignored the splitter value and dragging is unavailable (allow safari3000 in Accessibility to post mouse events)."
+                        : "Splitter is not settable and dragging is unavailable (allow safari3000 in Accessibility to post mouse events)."))
                     return
                 }
                 self.verify(window: window, before: width, collapsing: collapsing, attempts: 8, completion: finish)

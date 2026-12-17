@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 if Bundle.main.bundleURL.pathExtension == "app" {
-    runSafariSwipesApp()
+    runSafari3000App()
     exit(0)
 }
 

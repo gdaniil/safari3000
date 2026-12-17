@@ -25,7 +25,7 @@ struct ResolvedGroups {
     let source: GroupSource
 }
 
-enum SafariSpacesSettings {
+enum Safari3000Settings {
     static let readPickerKey = "readTabGroupPickerWhenSidebarClosed"
 
     /// Источник 3. По умолчанию включён.

@@ -19,7 +19,7 @@ esac
 [[ -d "$source_app" && "$source_app" == *.app ]] || { echo 'Input must be an existing .app directory.' >&2; exit 1; }
 mkdir -p "$output"
 output=$(cd "$output" && pwd -P)
-dmg="$output/SafariSpaces-$version.dmg"
+dmg="$output/safari3000-$version.dmg"
 sums="$output/SHA256SUMS"
 [[ ! -e "$dmg" && ! -e "$sums" ]] || { echo 'Output already exists; choose an empty output directory.' >&2; exit 1; }
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/safari-spaces-release.XXXXXXXX")
@@ -29,12 +29,12 @@ cleanup() {
   rm -rf "$tmp"
 }
 trap cleanup EXIT
-app="$tmp/Safari Spaces.app"
+app="$tmp/safari3000.app"
 /usr/bin/ditto "$source_app" "$app"
 plist="$app/Contents/Info.plist"
 /usr/bin/plutil -lint "$plist" >/dev/null
 get() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist"; }
-[[ $(get CFBundleIdentifier) == com.safariswipes.app ]] || { echo 'Unexpected bundle identifier.' >&2; exit 1; }
+[[ $(get CFBundleIdentifier) == com.gdaniil.safari3000 ]] || { echo 'Unexpected bundle identifier.' >&2; exit 1; }
 minimum=$(get LSMinimumSystemVersion)
 [[ "$minimum" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo 'Invalid minimum macOS version.' >&2; exit 1; }
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
@@ -50,10 +50,10 @@ fi
 # DMG with the app and an /Applications symlink for drag-to-install.
 stage="$tmp/dmg-root"
 mkdir -p "$stage"
-/usr/bin/ditto "$app" "$stage/Safari Spaces.app"
+/usr/bin/ditto "$app" "$stage/safari3000.app"
 ln -s /Applications "$stage/Applications"
 built="$tmp/release.dmg"
-/usr/bin/hdiutil create -volname 'Safari Spaces' -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$built" >/dev/null
+/usr/bin/hdiutil create -volname 'safari3000' -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$built" >/dev/null
 if [[ "$mode" == --developer-id ]]; then
   /usr/bin/codesign --force --timestamp --sign "$identity" "$built"
   /usr/bin/codesign --verify --strict --verbose=2 "$built"
@@ -68,12 +68,12 @@ fi
 mnt="$tmp/mnt"
 mkdir -p "$mnt"
 /usr/bin/hdiutil attach -nobrowse -readonly -noverify -mountpoint "$mnt" "$built" >/dev/null
-[[ -d "$mnt/Safari Spaces.app" ]] || { echo 'DMG is missing Safari Spaces.app.' >&2; exit 1; }
+[[ -d "$mnt/safari3000.app" ]] || { echo 'DMG is missing safari3000.app.' >&2; exit 1; }
 [[ -L "$mnt/Applications" && $(readlink "$mnt/Applications") == /Applications ]] || { echo 'DMG is missing the Applications symlink.' >&2; exit 1; }
-/usr/bin/codesign --verify --deep --strict --verbose=2 "$mnt/Safari Spaces.app"
+/usr/bin/codesign --verify --deep --strict --verbose=2 "$mnt/safari3000.app"
 /usr/bin/hdiutil detach "$mnt" -quiet
 mnt=
-(cd "$tmp" && /usr/bin/shasum -a 256 release.dmg | /usr/bin/sed "s|release.dmg|SafariSpaces-$version.dmg|" > SHA256SUMS)
+(cd "$tmp" && /usr/bin/shasum -a 256 release.dmg | /usr/bin/sed "s|release.dmg|safari3000-$version.dmg|" > SHA256SUMS)
 # Exclusive creation avoids replacing another release if a concurrent process wins.
 set -o noclobber
 cat "$built" > "$dmg"

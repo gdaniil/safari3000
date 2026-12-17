@@ -8,11 +8,11 @@ case "$mode" in
 esac
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-app_name='Safari Spaces'
+app_name='safari3000'
 app_version="${APP_VERSION:-0.1.0}"
 [[ "$app_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf 'APP_VERSION must be numeric (for example 1.2.3).\n' >&2; exit 64; }
-executable='SafariSwipes'
-bundle_id='com.safariswipes.app'
+executable='safari3000'
+bundle_id='com.gdaniil.safari3000'
 dist_dir="$root_dir/dist"
 app_bundle="$dist_dir/$app_name.app"
 
@@ -24,7 +24,7 @@ if /usr/bin/pgrep -x "$executable" >/dev/null; then
         sleep 0.2
     done
     if /usr/bin/pgrep -x "$executable" >/dev/null; then
-        printf 'Safari Spaces is still running. Quit it before replacing the bundle.\n' >&2
+        printf 'safari3000 is still running. Quit it before replacing the bundle.\n' >&2
         exit 1
     fi
 fi

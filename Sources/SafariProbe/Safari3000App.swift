@@ -4,10 +4,10 @@ import CoreGraphics
 import OSLog
 
 @MainActor
-private final class SafariSwipesDelegate: NSObject, NSApplicationDelegate {
+private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private let hud = SafariGroupHUD()
-    private let log = Logger(subsystem: "com.safariswipes.app", category: "agent")
+    private let log = Logger(subsystem: "com.gdaniil.safari3000", category: "agent")
     private var monitor: SafariSwipeMonitor!
     private var paused = false
     private var failure: String?
@@ -18,7 +18,7 @@ private final class SafariSwipesDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.title = "Safari Spaces"
+        statusItem.button?.title = "safari3000"
         monitor = SafariSwipeMonitor(onConfirmedGroup: { [weak self] name in
             self?.log.info("Named group selected and confirmed")
             self?.hud.show(groupName: name)
@@ -74,7 +74,7 @@ private final class SafariSwipesDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(toggle)
         let picker = NSMenuItem(title: "Read Tab Group picker when Sidebar is closed", action: #selector(togglePickerReading), keyEquivalent: "")
         picker.target = self
-        picker.state = SafariSpacesSettings.readPickerWhenSidebarClosed ? .on : .off
+        picker.state = Safari3000Settings.readPickerWhenSidebarClosed ? .on : .off
         menu.addItem(picker)
         menu.addItem(.separator())
         let tabBar = NSMenuItem(title: "Collapse/Expand Tab Bar", action: #selector(toggleTabBarFromMenu), keyEquivalent: "")
@@ -97,7 +97,7 @@ private final class SafariSwipesDelegate: NSObject, NSApplicationDelegate {
         input.target = self
         menu.addItem(input)
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit Safari Spaces", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit safari3000", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
         statusItem.menu = menu
@@ -116,7 +116,7 @@ private final class SafariSwipesDelegate: NSObject, NSApplicationDelegate {
         }
     }
     @objc private func togglePickerReading() {
-        SafariSpacesSettings.readPickerWhenSidebarClosed.toggle()
+        Safari3000Settings.readPickerWhenSidebarClosed.toggle()
         refreshMenu()
     }
     @objc private func toggleTabBarHotKey() {
@@ -186,9 +186,9 @@ private final class SafariSwipesDelegate: NSObject, NSApplicationDelegate {
 }
 
 @MainActor
-func runSafariSwipesApp() {
+func runSafari3000App() {
     let app = NSApplication.shared
-    let delegate = SafariSwipesDelegate()
+    let delegate = Safari3000Delegate()
     app.delegate = delegate
     withExtendedLifetime(delegate) { app.run() }
 }

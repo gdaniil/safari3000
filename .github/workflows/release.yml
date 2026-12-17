@@ -104,7 +104,7 @@ jobs:
           IDENTITY: ${{ secrets.DEVELOPER_ID_IDENTITY }}
         run: |
           set -euo pipefail
-          app='dist/Safari Spaces.app'
+          app='dist/safari3000.app'
           out=dist/release
           if [[ "$SIGN_MODE" == developer-id ]]; then
             ./script/package_release.sh "$VERSION" "$app" "$out" \
@@ -124,9 +124,9 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SafariSpaces-${{ env.VERSION }}
+          name: safari3000-${{ env.VERSION }}
           path: |
-            dist/release/SafariSpaces-${{ env.VERSION }}.dmg
+            dist/release/safari3000-${{ env.VERSION }}.dmg
             dist/release/SHA256SUMS
           if-no-files-found: error
       - name: Publish GitHub Release
@@ -136,10 +136,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          files=("dist/release/SafariSpaces-$VERSION.dmg" dist/release/SHA256SUMS)
+          files=("dist/release/safari3000-$VERSION.dmg" dist/release/SHA256SUMS)
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             gh release upload "v$VERSION" "${files[@]}" --clobber
           else
             gh release create "v$VERSION" "${files[@]}" \
-              --title "Safari Spaces $VERSION" --generate-notes --verify-tag
+              --title "safari3000 $VERSION" --generate-notes --verify-tag
           fi
