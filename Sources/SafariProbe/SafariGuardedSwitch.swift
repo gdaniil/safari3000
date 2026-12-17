@@ -22,7 +22,7 @@ private let noGroupSourceHint = "Select a named group, open Safari's native Side
 func pressGuardedSafariTabGroupCommand(
     _ direction: SwipeDirection,
     in window: AXUIElement,
-    allowPicker: Bool = Safari3000Settings.readPickerWhenSidebarClosed,
+    allowPicker: Bool = true,
     isSessionActive: @escaping @MainActor () -> Bool,
     completion: @escaping @MainActor (GuardedTabGroupAttempt) -> Void
 ) {

@@ -5,7 +5,6 @@ import SwiftUI
 @MainActor
 final class SettingsViewModel: ObservableObject {
     @Published var showGroupName: Bool { didSet { if showGroupName != oldValue { AppSettings.showGroupNameNearCursor = showGroupName; notify() } } }
-    @Published var readPicker: Bool { didSet { if readPicker != oldValue { Safari3000Settings.readPickerWhenSidebarClosed = readPicker; notify() } } }
     @Published var hotKeyEnabled: Bool { didSet { if hotKeyEnabled != oldValue { SafariTabBarSettings.hotKeyEnabled = hotKeyEnabled; notify() } } }
     @Published var shortcut: KeyboardShortcut { didSet { if shortcut != oldValue { SafariTabBarSettings.shortcut = shortcut } } }
 
@@ -13,7 +12,6 @@ final class SettingsViewModel: ObservableObject {
 
     init() {
         showGroupName = AppSettings.showGroupNameNearCursor
-        readPicker = Safari3000Settings.readPickerWhenSidebarClosed
         hotKeyEnabled = SafariTabBarSettings.hotKeyEnabled
         shortcut = SafariTabBarSettings.shortcut
         for name in [Notification.Name.appSettingsDidChange, .tabBarShortcutDidChange] {
@@ -26,7 +24,6 @@ final class SettingsViewModel: ObservableObject {
     /// Re-reads values from UserDefaults (the oldValue check avoids writing back and notifying).
     func reload() {
         showGroupName = AppSettings.showGroupNameNearCursor
-        readPicker = Safari3000Settings.readPickerWhenSidebarClosed
         hotKeyEnabled = SafariTabBarSettings.hotKeyEnabled
         shortcut = SafariTabBarSettings.shortcut
     }
@@ -51,12 +48,6 @@ struct SettingsView: View {
                     Button(status.isRunning ? "Pause" : "Resume") { status.togglePause() }
                 }
                 Toggle("Show tab group name next to cursor", isOn: $model.showGroupName)
-                VStack(alignment: .leading, spacing: 4) {
-                    Toggle("Read Tab Group picker when Sidebar is closed", isOn: $model.readPicker)
-                    Text("Used when the Safari Sidebar is closed and the group order isn't cached yet. The picker menu may flash briefly.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             }
 
             Section("Tab Bar") {

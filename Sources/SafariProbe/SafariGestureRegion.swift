@@ -79,8 +79,16 @@ func safariGestureRegion(in window: AXUIElement, requireVisibleRows: Bool = true
     let windowChildren = AX.children(window)
     let splits = windowChildren.filter { AX.role($0) == "AXSplitGroup" }
     let toolbars = windowChildren.filter { AX.role($0) == "AXToolbar" }
-    guard splits.count == 1, toolbars.count == 1, let toolbar = AX.frame(of: toolbars[0]) else {
+    // In full screen macOS moves the toolbar into a separate auto-hiding window, so the AXWindow
+    // has no AXToolbar child. That's the only case where a missing toolbar is acceptable.
+    let isFullScreen = AX.bool(window, "AXFullScreen") == true
+    guard splits.count == 1, toolbars.count == 1 || (toolbars.isEmpty && isFullScreen) else {
         return .unavailable("missing unique split or toolbar")
+    }
+    var toolbar: CGRect?
+    if let element = toolbars.first {
+        guard let frame = AX.frame(of: element) else { return .unavailable("missing unique split or toolbar") }
+        toolbar = frame
     }
     let bars = AX.children(splits[0]).filter {
         AX.role($0) == "AXOpaqueProviderGroup" && AX.identifier($0) == "TabBar?isSeparate=false"
@@ -90,7 +98,7 @@ func safariGestureRegion(in window: AXUIElement, requireVisibleRows: Bool = true
     }
     var tabBarBounds = barFrame.intersection(windowFrame)
     guard !tabBarBounds.isNull, !tabBarBounds.isEmpty else { return .unavailable("layout geometry") }
-    if tabBarBounds.intersects(toolbar) {
+    if let toolbar, tabBarBounds.intersects(toolbar) {
         guard toolbar.minY <= tabBarBounds.minY, toolbar.maxY < tabBarBounds.maxY else {
             return .unavailable("layout geometry")
         }

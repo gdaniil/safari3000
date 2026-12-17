@@ -25,16 +25,6 @@ struct ResolvedGroups {
     let source: GroupSource
 }
 
-enum Safari3000Settings {
-    static let readPickerKey = "readTabGroupPickerWhenSidebarClosed"
-
-    /// Source 3. On by default.
-    static var readPickerWhenSidebarClosed: Bool {
-        get { UserDefaults.standard.object(forKey: readPickerKey) as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: readPickerKey) }
-    }
-}
-
 /// Shared cache of the named group order: in memory plus UserDefaults (`namedGroupOrder`).
 /// The out-of-date flag isn't saved: after a restart, the first press is checked against the title anyway.
 @MainActor

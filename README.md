@@ -75,7 +75,6 @@ Open **safari3000** again from Applications or Spotlight to show Settings. It ha
 
 - the current status and a **Pause / Resume** button;
 - **Show tab group name next to cursor** (on by default);
-- **Read Tab Group picker when Sidebar is closed** (on by default; see [How it works](#how-it-works));
 - the shortcut to collapse and expand the tab column, and a switch to turn it off;
 - a short list of the permissions and their status;
 - a **Quit safari3000** button.
@@ -95,7 +94,7 @@ Safari's own **Go To Next / Previous Tab Group** commands continue past the last
 
 1. **Sidebar.** If **Show Sidebar** is open and its tab groups section is expanded, safari3000 reads the list and the selected group from it. Each read also refreshes a saved copy of the group order.
 2. **Saved order and window title.** If the sidebar is closed, safari3000 finds the current group from the window title, which starts with the group name, and takes the order from the saved copy. If the title matches no saved name, or the saved order is out of date, it moves on to source 3.
-3. **Tab group picker.** safari3000 brings the window to the front, opens the tab group picker in the toolbar, reads the menu items and the checkmark, and closes the menu right away. You can turn this source off in Settings. Without it, a swipe does nothing while the sidebar is closed and no saved order is available.
+3. **Tab group picker.** safari3000 brings the window to the front, opens the tab group picker in the toolbar, reads the menu items and the checkmark, and closes the menu right away. It is used only when the sidebar is closed and no saved order is available.
 
 After switching, safari3000 checks that Safari actually landed on the target group: the selected sidebar row for source 1, the window title for sources 2 and 3. If the title shows neither the old nor the target group, it treats the saved order as out of date and reads it again next time.
 
@@ -156,8 +155,8 @@ A release is a DMG, `safari3000-VERSION.dmg`, with `safari3000.app` and an **App
 To package one locally:
 
 ```bash
-APP_VERSION=0.6.0 ./script/build_and_run.sh --release
-./script/package_release.sh 0.6.0 dist/safari3000.app dist/release --internal
+APP_VERSION=0.7.0 ./script/build_and_run.sh --release
+./script/package_release.sh 0.7.0 dist/safari3000.app dist/release --internal
 ```
 
 `--internal` signs with your local certificate, or ad hoc if there is none, and doesn't notarize. Gatekeeper blocks these builds on other Macs (see ["safari3000" Not Opened](#safari3000-not-opened)).
