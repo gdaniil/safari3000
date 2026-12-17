@@ -40,6 +40,27 @@ enum SafariTabBarSettings {
         get { UserDefaults.standard.object(forKey: hotKeyEnabledKey) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: hotKeyEnabledKey) }
     }
+
+    static let shortcutKey = "tabBarShortcut"
+
+    /// Комбинация для сворачивания панели вкладок. По умолчанию ⌃⌥⌘T.
+    static var shortcut: KeyboardShortcut {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: shortcutKey),
+                  let value = try? JSONDecoder().decode(KeyboardShortcut.self, from: data) else { return .defaultTabBar }
+            return value
+        }
+        set {
+            if let data = try? JSONEncoder().encode(newValue) { UserDefaults.standard.set(data, forKey: shortcutKey) }
+            NotificationCenter.default.post(name: .tabBarShortcutDidChange, object: nil)
+        }
+    }
+
+    static func resetShortcut() { shortcut = .defaultTabBar }
+}
+
+extension Notification.Name {
+    static let tabBarShortcutDidChange = Notification.Name("safari3000.tabBarShortcutDidChange")
 }
 
 private func isTabBar(_ element: AXUIElement) -> Bool {

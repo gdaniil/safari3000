@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import CoreGraphics
+import Combine
 import OSLog
 
 @MainActor
@@ -14,6 +15,8 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     private let tabBarCollapser = SafariTabBarCollapser()
     private var tabBarHotKey: GlobalHotKey!
     private var tabBarNote: String?
+    private var observers: [NSObjectProtocol] = []
+    private var permissionsCancellable: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -21,7 +24,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         statusItem.button?.title = "safari3000"
         monitor = SafariSwipeMonitor(onConfirmedGroup: { [weak self] name in
             self?.log.info("Named group selected and confirmed")
-            self?.hud.show(groupName: name)
+            if AppSettings.showGroupNameNearCursor { self?.hud.show(groupName: name) }
         }, onTapDisabled: { [weak self] in
             guard let self else { return }
             self.hud.dismiss()
@@ -30,26 +33,105 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
             self.failure = "Input monitoring stopped; resume to retry"
             self.refreshMenu()
         })
-        tabBarHotKey = GlobalHotKey(keyCode: TabBarHotKey.keyCode, modifiers: TabBarHotKey.modifiers) { [weak self] in
+        tabBarHotKey = GlobalHotKey(shortcut: SafariTabBarSettings.shortcut) { [weak self] in
             self?.toggleTabBar()
         }
         updateTabBarHotKey()
+        observers.append(NotificationCenter.default.addObserver(forName: .tabBarShortcutDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if !self.tabBarHotKey.update(SafariTabBarSettings.shortcut) {
+                    self.log.warning("Could not register tab bar hot key with new shortcut")
+                }
+                self.updateTabBarHotKey()
+                self.refreshMenu()
+            }
+        })
+        observers.append(NotificationCenter.default.addObserver(forName: .appSettingsDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.updateTabBarHotKey()
+                self?.refreshMenu()
+            }
+        })
+        AppStatusModel.shared.togglePause = { [weak self] in self?.toggleMonitoring() }
         let workspaceNotifications = NSWorkspace.shared.notificationCenter
         workspaceNotifications.addObserver(self, selector: #selector(workspaceDidWake(_:)), name: NSWorkspace.didWakeNotification, object: nil)
         workspaceNotifications.addObserver(self, selector: #selector(workspaceWillSleep(_:)), name: NSWorkspace.willSleepNotification, object: nil)
         workspaceNotifications.addObserver(self, selector: #selector(activeAppChanged(_:)), name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        installMainMenu()
         startIfAllowed()
+
+        let permissions = PermissionStatusModel.shared
+        permissions.refresh()
+        permissionsCancellable = permissions.$granted
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.permissionsChanged() }
+            }
+        OnboardingWindowController.shared.onDone = { [weak self] in
+            AppSettings.onboardingCompleted = true
+            if let self, !self.paused, !self.monitor.isRunning { self.startIfAllowed() }
+            SettingsWindowController.shared.show()
+        }
+        if !AppSettings.onboardingCompleted || !permissions.allGranted {
+            OnboardingWindowController.shared.show()
+        }
     }
+
+    private func permissionsChanged() {
+        if PermissionStatusModel.shared.allGranted, !paused, !monitor.isRunning {
+            startIfAllowed()
+        } else {
+            refreshMenu()
+        }
+    }
+
+    private func installMainMenu() {
+        let mainMenu = NSMenu()
+
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu(title: "safari3000")
+        appMenu.addItem(withTitle: "About safari3000", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        appMenu.addItem(settings)
+        appMenu.addItem(.separator())
+        let quitItem = NSMenuItem(title: "Quit safari3000", action: #selector(quit), keyEquivalent: "q")
+        quitItem.target = self
+        appMenu.addItem(quitItem)
+        appItem.submenu = appMenu
+        mainMenu.addItem(appItem)
+
+        let fileItem = NSMenuItem()
+        let fileMenu = NSMenu(title: "File")
+        fileMenu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        fileItem.submenu = fileMenu
+        mainMenu.addItem(fileItem)
+
+        let editItem = NSMenuItem()
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = editMenu.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = editMenu
+        mainMenu.addItem(editItem)
+
+        NSApp.mainMenu = mainMenu
+    }
+
+    @objc private func openSettings() { SettingsWindowController.shared.show() }
+    @objc private func openOnboarding() { OnboardingWindowController.shared.show() }
 
     private func startIfAllowed() {
         failure = nil
-        let safariAccess: Bool
-        if #available(macOS 27.3, *) {
-            safariAccess = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionTargetBundleIdentifier as String: "com.apple.Safari"] as CFDictionary)
-        } else {
-            safariAccess = AXIsProcessTrusted()
-        }
-        guard safariAccess else {
+        guard AppPermission.safariControl.isGranted else {
             failure = "Safari control permission needed"
             refreshMenu()
             return
@@ -69,6 +151,13 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         status.isEnabled = false
         menu.addItem(status)
         menu.addItem(.separator())
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+        let setupItem = NSMenuItem(title: "Permissions Setup…", action: #selector(openOnboarding), keyEquivalent: "")
+        setupItem.target = self
+        menu.addItem(setupItem)
+        menu.addItem(.separator())
         let toggle = NSMenuItem(title: monitor.isRunning ? "Pause" : "Resume", action: #selector(toggleMonitoring), keyEquivalent: "")
         toggle.target = self
         menu.addItem(toggle)
@@ -80,7 +169,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         let tabBar = NSMenuItem(title: "Collapse/Expand Tab Bar", action: #selector(toggleTabBarFromMenu), keyEquivalent: "")
         tabBar.target = self
         menu.addItem(tabBar)
-        let hotKey = NSMenuItem(title: "Use \(TabBarHotKey.display) in Safari to Collapse/Expand Tab Bar", action: #selector(toggleTabBarHotKey), keyEquivalent: "")
+        let hotKey = NSMenuItem(title: "Use \(SafariTabBarSettings.shortcut.display) in Safari to Collapse/Expand Tab Bar", action: #selector(toggleTabBarHotKey), keyEquivalent: "")
         hotKey.target = self
         hotKey.state = SafariTabBarSettings.hotKeyEnabled ? .on : .off
         menu.addItem(hotKey)
@@ -101,6 +190,10 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         quit.target = self
         menu.addItem(quit)
         statusItem.menu = menu
+        let model = AppStatusModel.shared
+        model.statusText = state
+        model.isRunning = monitor.isRunning
+        model.isPaused = paused
     }
 
     @objc private func toggleMonitoring() {
@@ -117,12 +210,11 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     }
     @objc private func togglePickerReading() {
         Safari3000Settings.readPickerWhenSidebarClosed.toggle()
-        refreshMenu()
+        NotificationCenter.default.post(name: .appSettingsDidChange, object: nil)
     }
     @objc private func toggleTabBarHotKey() {
         SafariTabBarSettings.hotKeyEnabled.toggle()
-        updateTabBarHotKey()
-        refreshMenu()
+        NotificationCenter.default.post(name: .appSettingsDidChange, object: nil)
     }
     /// Пункт меню строки состояния: Safari при этом остаётся активным приложением.
     @objc private func toggleTabBarFromMenu() { toggleTabBar() }
@@ -166,22 +258,17 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         if NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.Safari" { hud.dismiss() }
         updateTabBarHotKey()
     }
-    @objc private func openAccessibility() { openSettings("Privacy_Accessibility") }
-    @objc private func openInputMonitoring() {
-        if !CGPreflightListenEventAccess() { _ = CGRequestListenEventAccess() }
-        openSettings("Privacy_ListenEvent")
-    }
-    private func openSettings(_ anchor: String) {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") {
-            NSWorkspace.shared.open(url)
-        }
-    }
+    @objc private func openAccessibility() { AppPermission.safariControl.openSystemSettings() }
+    @objc private func openInputMonitoring() { AppPermission.inputMonitoring.openSystemSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
     func applicationWillTerminate(_ notification: Notification) {
         monitor?.stop()
         hud.dismiss()
         tabBarHotKey?.invalidate()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
+        permissionsCancellable = nil
+        for token in observers { NotificationCenter.default.removeObserver(token) }
+        observers.removeAll()
     }
 }
 

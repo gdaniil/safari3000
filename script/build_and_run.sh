@@ -9,7 +9,7 @@ esac
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 app_name='safari3000'
-app_version="${APP_VERSION:-0.1.0}"
+app_version="${APP_VERSION:-0.3.0}"
 [[ "$app_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf 'APP_VERSION must be numeric (for example 1.2.3).\n' >&2; exit 64; }
 executable='safari3000'
 bundle_id='com.gdaniil.safari3000'
@@ -42,6 +42,8 @@ trap 'rm -rf "$staging"' EXIT
 new_bundle="$staging/$app_name.app"
 mkdir -p "$new_bundle/Contents/MacOS"
 install -m 755 "$build_binary" "$new_bundle/Contents/MacOS/$executable"
+mkdir -p "$new_bundle/Contents/Resources"
+install -m 644 "$root_dir/Resources/AppIcon.icns" "$new_bundle/Contents/Resources/AppIcon.icns"
 cat > "$new_bundle/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -51,6 +53,7 @@ cat > "$new_bundle/Contents/Info.plist" <<PLIST
     <key>CFBundleIdentifier</key><string>$bundle_id</string>
     <key>CFBundleName</key><string>$app_name</string>
     <key>CFBundleDisplayName</key><string>$app_name</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$app_version</string>
     <key>CFBundleVersion</key><string>1</string>
