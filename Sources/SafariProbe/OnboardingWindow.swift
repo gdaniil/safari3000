@@ -145,6 +145,25 @@ private struct PermissionCard: View {
     let isPrimary: Bool
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            row
+            if permission == .safariControl && !isGranted {
+                SafariOverrideGuide()
+                    .padding(.leading, 54)
+                    .transition(.opacity)
+            }
+        }
+        .padding(16)
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+        }
+        .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var row: some View {
         HStack(spacing: 14) {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(Color.primary.opacity(0.08))
@@ -162,26 +181,11 @@ private struct PermissionCard: View {
                 Text(permission.purpose)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                if permission == .safariControl && !isGranted {
-                    Text("In System & App Protection Override add safari3000, then choose Safari.")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 2)
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             trailing
         }
-        .padding(16)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
-        }
-        .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
-        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder private var trailing: some View {
@@ -209,4 +213,70 @@ private struct PermissionCard: View {
             }
         }
     }
+}
+
+/// Steps for System & App Protection Override, with a mock of the row that must read "Always".
+/// macOS defaults the per-app choice to "Ask First Time", and with it the app gets no access to Safari.
+private struct SafariOverrideGuide: View {
+    private static let steps: [LocalizedStringKey] = [
+        "Click **+** and add safari3000.",
+        "Click **ⓘ** next to safari3000, then **+** and choose Safari.",
+        "Set Safari to **Always**. “Ask First Time” won’t work.",
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(Array(Self.steps.enumerated()), id: \.offset) { index, step in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("\(index + 1).")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                        Text(step)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .font(.caption)
+            .accessibilityElement(children: .combine)
+
+            settingsRowMock
+        }
+    }
+
+    /// A small picture of the System Settings row, drawn in SwiftUI so it matches light and dark mode.
+    private var settingsRowMock: some View {
+        HStack(spacing: 8) {
+            Image(nsImage: Self.safariIcon)
+                .resizable()
+                .frame(width: 20, height: 20)
+            Text("Safari")
+                .font(.callout)
+            Spacer(minLength: 12)
+            HStack(spacing: 4) {
+                Text("Always")
+                    .font(.callout.weight(.medium))
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .overlay {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(Color.accentColor, lineWidth: 1.5)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityHidden(true)
+    }
+
+    private static let safariIcon: NSImage = {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: safariBundleIdentifier) {
+            return NSWorkspace.shared.icon(forFile: url.path)
+        }
+        return NSImage(systemSymbolName: "safari", accessibilityDescription: nil) ?? NSImage()
+    }()
 }

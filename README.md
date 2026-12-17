@@ -1,6 +1,6 @@
 # safari3000
 
-**Swipe between Safari tab groups.** safari3000 is a small menu bar app for macOS. Swipe horizontally with two fingers over Safari's vertical tab list to move to the next or previous tab group.
+**Swipe between Safari tab groups.** safari3000 is a small background app for macOS. Swipe horizontally with two fingers over Safari's vertical tab list to move to the next or previous tab group.
 
 - **Swipe right to left** to open the next tab group.
 - **Swipe left to right** to open the previous tab group.
@@ -22,7 +22,7 @@
 2. Double-click the DMG. The window shows **safari3000.app** and an **Applications** shortcut.
 3. Drag **safari3000.app** onto **Applications**.
 4. Eject the disk image and delete the DMG.
-5. Open **safari3000** from `/Applications`. It runs in the menu bar and has no Dock icon.
+5. Open **safari3000** from `/Applications`. It runs in the background, with no Dock icon and nothing in the menu bar. Open it again from Applications or Spotlight to bring up Settings.
 
 ### "safari3000" Not Opened
 
@@ -54,7 +54,7 @@ Only run this command on a copy of safari3000 you downloaded from this repositor
 
 On first launch, and whenever a permission is missing, safari3000 opens a setup window. It explains both permissions the app needs. Each one has a button that opens the right page in System Settings. The window updates by itself as you grant them. When both are granted, click **Done** to start.
 
-You can open this window again from **Permissions Setup…** in the menu bar menu.
+The permissions and their status are also listed in **Settings**.
 
 ### Permissions
 
@@ -67,26 +67,27 @@ Collapsing the tab column can also need **Accessibility** for safari3000, becaus
 
 On macOS versions before 27.3, Safari control is granted under **Accessibility** or **Device Control and Data Access**, depending on the version. See [macOS 27.3 release notes](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes).
 
-After you grant a permission, choose **Resume** in the menu or restart the app if swipes don't work yet.
+After you grant a permission, choose **Resume** in Settings or restart the app if swipes don't work yet.
 
 ## Settings
 
-Open **Settings…** from the menu bar menu, or press **⌘,** while the menu is open. Settings has:
+Open **safari3000** again from Applications or Spotlight to show Settings. It has:
 
 - the current status and a **Pause / Resume** button;
 - **Show tab group name next to cursor** (on by default);
 - **Read Tab Group picker when Sidebar is closed** (on by default; see [How it works](#how-it-works));
 - the shortcut to collapse and expand the tab column, and a switch to turn it off;
-- a short list of the permissions and their status.
+- a short list of the permissions and their status;
+- a **Quit safari3000** button.
 
 ## Collapse the tab column
 
 Safari 27.3 has no command to hide the vertical tab column: **View → Always Show Tab Bar** is disabled in that layout, and ⇧⌘L only toggles the sidebar. safari3000 instead shrinks the column to its narrowest width (icons only) and widens it again.
 
-- Press **⌃⌥⌘T**, or choose **Collapse/Expand Tab Bar** in the menu. It acts on the focused Safari window.
+- Press **⌃⌥⌘T**. It acts on the focused Safari window.
 - To change the shortcut, click the field in **Settings** and press a new one. It needs at least one of ⌃, ⌥ or ⌘. The shortcut is only active while Safari is in front, so other apps can still use it.
 - If the column is wider than 120 pt, safari3000 remembers its width and collapses it. Otherwise it expands it back to the remembered width (240 pt by default).
-- If it can't resize the column, you hear the system alert sound and the menu shows the reason.
+- If it can't resize the column, you hear the system alert sound.
 
 ## How it works
 
@@ -102,7 +103,7 @@ The first swipe with the sidebar closed may briefly flash the picker menu. After
 
 ## Update and uninstall
 
-**Update:** quit safari3000 from its menu, download the new DMG and drag the app into Applications, replacing the old one. If you install a build that isn't notarized, run the [quarantine command](#safari3000-not-opened) again. macOS may ask for the permissions again after an update. If it does, remove the old safari3000 entries in Privacy & Security and add the app again.
+**Update:** quit safari3000 from Settings, download the new DMG and drag the app into Applications, replacing the old one. If you install a build that isn't notarized, run the [quarantine command](#safari3000-not-opened) again. macOS may ask for the permissions again after an update. If it does, remove the old safari3000 entries in Privacy & Security and add the app again.
 
 **Uninstall:** quit safari3000 and move `/Applications/safari3000.app` to the Bin. You can also remove its entries from **Privacy & Security**.
 
@@ -155,8 +156,8 @@ A release is a DMG, `safari3000-VERSION.dmg`, with `safari3000.app` and an **App
 To package one locally:
 
 ```bash
-APP_VERSION=0.5.0 ./script/build_and_run.sh --release
-./script/package_release.sh 0.5.0 dist/safari3000.app dist/release --internal
+APP_VERSION=0.6.0 ./script/build_and_run.sh --release
+./script/package_release.sh 0.6.0 dist/safari3000.app dist/release --internal
 ```
 
 `--internal` signs with your local certificate, or ad hoc if there is none, and doesn't notarize. Gatekeeper blocks these builds on other Macs (see ["safari3000" Not Opened](#safari3000-not-opened)).

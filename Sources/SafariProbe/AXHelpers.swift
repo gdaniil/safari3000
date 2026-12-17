@@ -67,14 +67,20 @@ enum AX {
     }
 }
 
-@MainActor
+/// `kAXTrustedCheckOptionTargetBundleIdentifier` is declared only in the macOS 27.3 SDK, so
+/// referencing it directly would not compile with older SDKs (CI builds with 27.0). Look the
+/// symbol up at run time instead: it is nil before macOS 27.3.
+private func axTrustedCheckTargetKey() -> CFString? {
+    guard let handle = dlopen(nil, RTLD_NOW),
+          let symbol = dlsym(handle, "kAXTrustedCheckOptionTargetBundleIdentifier") else { return nil }
+    return symbol.assumingMemoryBound(to: CFString.self).pointee
+}
+
+/// Whether this process may use accessibility on Safari. On macOS 27.3 and later the check is
+/// per application; before that, `AXIsProcessTrusted()` is all there is.
 func safariAXTrusted() -> Bool {
-    if #available(macOS 27.3, *) {
-        return AXIsProcessTrustedWithOptions(
-            [kAXTrustedCheckOptionTargetBundleIdentifier as String: safariBundleIdentifier] as CFDictionary
-        )
-    }
-    return AXIsProcessTrusted()
+    guard let key = axTrustedCheckTargetKey() else { return AXIsProcessTrusted() }
+    return AXIsProcessTrustedWithOptions([key as String: safariBundleIdentifier] as CFDictionary)
 }
 
 /// Safari, if it's currently the active (frontmost) app.

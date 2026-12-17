@@ -37,11 +37,7 @@ enum AppPermission: CaseIterable, Identifiable {
     var isGranted: Bool {
         switch self {
         case .safariControl:
-            if #available(macOS 27.3, *) {
-                return AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionTargetBundleIdentifier as String: "com.apple.Safari"] as CFDictionary)
-            } else {
-                return AXIsProcessTrusted()
-            }
+            return safariAXTrusted()
         case .inputMonitoring:
             return CGPreflightListenEventAccess()
         }

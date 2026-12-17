@@ -6,7 +6,6 @@ import OSLog
 
 @MainActor
 private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
-    private var statusItem: NSStatusItem!
     private let hud = SafariGroupHUD()
     private let log = Logger(subsystem: "com.gdaniil.safari3000", category: "agent")
     private var monitor: SafariSwipeMonitor!
@@ -20,8 +19,6 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.title = "safari3000"
         monitor = SafariSwipeMonitor(onConfirmedGroup: { [weak self] name in
             self?.log.info("Named group selected and confirmed")
             if AppSettings.showGroupNameNearCursor { self?.hud.show(groupName: name) }
@@ -127,7 +124,6 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openSettings() { SettingsWindowController.shared.show() }
-    @objc private func openOnboarding() { OnboardingWindowController.shared.show() }
 
     private func startIfAllowed() {
         failure = nil
@@ -144,52 +140,9 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         refreshMenu()
     }
 
+    /// There is no menu bar item: state is shown only in the Settings window.
     private func refreshMenu() {
-        let menu = NSMenu()
         let state = failure ?? (paused ? "Paused" : (monitor.isRunning ? "Active" : "Stopped"))
-        let status = NSMenuItem(title: state, action: nil, keyEquivalent: "")
-        status.isEnabled = false
-        menu.addItem(status)
-        menu.addItem(.separator())
-        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
-        settingsItem.target = self
-        menu.addItem(settingsItem)
-        let setupItem = NSMenuItem(title: "Permissions Setup…", action: #selector(openOnboarding), keyEquivalent: "")
-        setupItem.target = self
-        menu.addItem(setupItem)
-        menu.addItem(.separator())
-        let toggle = NSMenuItem(title: monitor.isRunning ? "Pause" : "Resume", action: #selector(toggleMonitoring), keyEquivalent: "")
-        toggle.target = self
-        menu.addItem(toggle)
-        let picker = NSMenuItem(title: "Read Tab Group picker when Sidebar is closed", action: #selector(togglePickerReading), keyEquivalent: "")
-        picker.target = self
-        picker.state = Safari3000Settings.readPickerWhenSidebarClosed ? .on : .off
-        menu.addItem(picker)
-        menu.addItem(.separator())
-        let tabBar = NSMenuItem(title: "Collapse/Expand Tab Bar", action: #selector(toggleTabBarFromMenu), keyEquivalent: "")
-        tabBar.target = self
-        menu.addItem(tabBar)
-        let hotKey = NSMenuItem(title: "Use \(SafariTabBarSettings.shortcut.display) in Safari to Collapse/Expand Tab Bar", action: #selector(toggleTabBarHotKey), keyEquivalent: "")
-        hotKey.target = self
-        hotKey.state = SafariTabBarSettings.hotKeyEnabled ? .on : .off
-        menu.addItem(hotKey)
-        if let tabBarNote {
-            let note = NSMenuItem(title: tabBarNote, action: nil, keyEquivalent: "")
-            note.isEnabled = false
-            menu.addItem(note)
-        }
-        menu.addItem(.separator())
-        let accessibility = NSMenuItem(title: "Open Safari Control Settings…", action: #selector(openAccessibility), keyEquivalent: "")
-        accessibility.target = self
-        menu.addItem(accessibility)
-        let input = NSMenuItem(title: "Open Input Monitoring Settings…", action: #selector(openInputMonitoring), keyEquivalent: "")
-        input.target = self
-        menu.addItem(input)
-        menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit safari3000", action: #selector(quit), keyEquivalent: "q")
-        quit.target = self
-        menu.addItem(quit)
-        statusItem.menu = menu
         let model = AppStatusModel.shared
         model.statusText = state
         model.isRunning = monitor.isRunning
@@ -208,16 +161,6 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
             startIfAllowed()
         }
     }
-    @objc private func togglePickerReading() {
-        Safari3000Settings.readPickerWhenSidebarClosed.toggle()
-        NotificationCenter.default.post(name: .appSettingsDidChange, object: nil)
-    }
-    @objc private func toggleTabBarHotKey() {
-        SafariTabBarSettings.hotKeyEnabled.toggle()
-        NotificationCenter.default.post(name: .appSettingsDidChange, object: nil)
-    }
-    /// Status bar menu item: Safari stays the active app meanwhile.
-    @objc private func toggleTabBarFromMenu() { toggleTabBar() }
     private func toggleTabBar() {
         tabBarCollapser.toggle { [weak self] result in
             guard let self else { return }
@@ -258,9 +201,14 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         if NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.Safari" { hud.dismiss() }
         updateTabBarHotKey()
     }
-    @objc private func openAccessibility() { AppPermission.safariControl.openSystemSettings() }
-    @objc private func openInputMonitoring() { AppPermission.inputMonitoring.openSystemSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
+
+    /// With no menu bar item, opening the app again (Finder, Spotlight, Launchpad) brings up Settings.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        SettingsWindowController.shared.show()
+        return false
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         monitor?.stop()
         hud.dismiss()

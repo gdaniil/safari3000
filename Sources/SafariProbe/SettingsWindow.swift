@@ -97,10 +97,20 @@ struct SettingsView: View {
                     }
                 }
             }
+
+            Section {
+                HStack {
+                    Text("safari3000 runs in the background. Open it again to bring this window back.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Quit safari3000") { NSApp.terminate(nil) }
+                }
+            }
         }
         .formStyle(.grouped)
         .scrollDisabled(true)
-        .frame(width: 460, height: 500)
+        .frame(width: 460, height: 540)
     }
 
     private var statusColor: Color {

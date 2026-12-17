@@ -15,12 +15,7 @@ func runAccessibilityProbe(arguments: [String]) -> Int32 {
         print("--allow-picker is only valid with --inspect-group-state.")
         return 1
     }
-    let trusted: Bool
-    if #available(macOS 27.3, *) {
-        trusted = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionTargetBundleIdentifier as String: "com.apple.Safari"] as CFDictionary)
-    } else {
-        trusted = AXIsProcessTrusted()
-    }
+    let trusted = safariAXTrusted()
     guard trusted else {
         print("Accessibility access to Safari is unavailable; no permission prompt was issued. On macOS 27.3 or later check System Settings > Privacy & Security > System & App Protection Override.")
         return 2

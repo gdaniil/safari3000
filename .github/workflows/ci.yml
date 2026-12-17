@@ -24,8 +24,8 @@ jobs:
           swift --version
           sdk=$(xcrun --sdk macosx --show-sdk-version)
           echo "macOS SDK: $sdk"
-          if [[ "$(printf '%s\n' 27.3 "$sdk" | sort -V | head -n 1)" != 27.3 ]]; then
-            echo 'macOS SDK 27.3 or newer is required.' >&2
+          if [[ "$(printf '%s\n' 27.0 "$sdk" | sort -V | head -n 1)" != 27.0 ]]; then
+            echo 'macOS SDK 27.0 or newer is required.' >&2
             exit 1
           fi
       - name: Build

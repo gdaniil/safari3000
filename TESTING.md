@@ -67,7 +67,7 @@ Leave **Show Sidebar** open with the named groups section expanded. Select a gro
 
 ### Menu bar app check
 
-1. Run `./script/build_and_run.sh --verify`. Make sure the **safari3000** menu appears in the menu bar and check its state. Grant the app its permissions as described in the README.
+1. Run `./script/build_and_run.sh --verify`. Make sure nothing appears in the menu bar, then open the app again to show Settings and check its state. Grant the app its permissions as described in the README.
 2. Open both Safari areas: vertical tabs and **Show Sidebar** with the groups section expanded. From a middle group, swipe in both directions. Check two consecutive switches without a restart, the name in the HUD, no keyboard focus loss and a display time of about 1.5 seconds.
 3. Open two or more Safari windows with vertical tabs and the sidebar open. A swipe over the tab list of an inactive window should bring that window to the front and switch its group; repeat for each window and check that the other window didn't change.
 4. Test the first and last named groups separately. A swipe toward a missing neighbor leaves the group as is. A vertical swipe and a horizontal swipe over the web page keep Safari's normal behavior. Test the closed sidebar separately; see "Closed sidebar".
@@ -104,6 +104,6 @@ For a `safari3000-VERSION.dmg` built by `./script/package_release.sh` or the **R
 3. **App signature.** Run `codesign --verify --deep --strict --verbose=2 "/Volumes/safari3000/safari3000.app"` and `lipo -archs` on the binary in `Contents/MacOS`: expect `x86_64 arm64`. The version in `Info.plist` matches `VERSION`.
 4. **Gatekeeper for a notarized build.** `spctl -a -vvv -t install safari3000-VERSION.dmg` reports `accepted` and `source=Notarized Developer ID`. Also run `xcrun stapler validate safari3000-VERSION.dmg`. An internal ad hoc build is expected to be rejected: check that **Open Anyway** in **System Settings → Privacy & Security**, or the `xattr` command from the README, lets it launch.
 5. **Drag-and-drop install.** On a clean user account or a clean Mac, download the DMG with a browser (so it gets the quarantine attribute), drag the app onto **Applications**, eject the image and launch it from `/Applications`. For a notarized build, the only warning is the standard "downloaded from the internet" one.
-6. **First launch.** The menu bar icon appears, the app runs from `/Applications`, and the menu shows the expected version.
+6. **First launch.** No menu bar icon appears, the app runs from `/Applications`, and opening it again shows Settings.
 7. **Permissions.** Grant permissions to `/Applications/safari3000.app` as described in [README.md](README.md) and test one switch by swiping. For an ad hoc build, repeat after an update and make sure the permissions have to be granted again.
 8. **Update and uninstall.** Quit the app, replace it with the new version from the DMG and launch it. Then quit it and move it to the Bin.
