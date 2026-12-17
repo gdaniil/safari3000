@@ -1,0 +1,87 @@
+#!/bin/bash
+set -euo pipefail
+
+mode="${1:-run}"
+case "$mode" in
+    run|--build-only|--release|--debug|--logs|--telemetry|--verify) ;;
+    *) printf 'Usage: [APP_VERSION=x.y.z] %s [--build-only|--release|--debug|--logs|--telemetry|--verify]\n' "$0" >&2; exit 64 ;;
+esac
+
+root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+app_name='Safari Spaces'
+app_version="${APP_VERSION:-0.1.0}"
+[[ "$app_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf 'APP_VERSION must be numeric (for example 1.2.3).\n' >&2; exit 64; }
+executable='SafariSwipes'
+bundle_id='com.safariswipes.app'
+dist_dir="$root_dir/dist"
+app_bundle="$dist_dir/$app_name.app"
+
+cd "$root_dir"
+if /usr/bin/pgrep -x "$executable" >/dev/null; then
+    /usr/bin/pkill -TERM -x "$executable" || true
+    for attempt in 1 2 3 4 5 6 7 8 9 10; do
+        if ! /usr/bin/pgrep -x "$executable" >/dev/null; then break; fi
+        sleep 0.2
+    done
+    if /usr/bin/pgrep -x "$executable" >/dev/null; then
+        printf 'Safari Spaces is still running. Quit it before replacing the bundle.\n' >&2
+        exit 1
+    fi
+fi
+
+if [[ "$mode" == --release ]]; then
+    swift build -c release --arch arm64 --arch x86_64 --product safari-probe
+    build_binary="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/safari-probe"
+else
+    swift build --product safari-probe
+    build_binary="$(swift build --show-bin-path)/safari-probe"
+fi
+mkdir -p "$dist_dir"
+staging="$(mktemp -d "$dist_dir/.build.XXXXXXXX")"
+trap 'rm -rf "$staging"' EXIT
+new_bundle="$staging/$app_name.app"
+mkdir -p "$new_bundle/Contents/MacOS"
+install -m 755 "$build_binary" "$new_bundle/Contents/MacOS/$executable"
+cat > "$new_bundle/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key><string>$executable</string>
+    <key>CFBundleIdentifier</key><string>$bundle_id</string>
+    <key>CFBundleName</key><string>$app_name</string>
+    <key>CFBundleDisplayName</key><string>$app_name</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>$app_version</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>LSUIElement</key><true/>
+</dict>
+</plist>
+PLIST
+/usr/bin/plutil -lint "$new_bundle/Contents/Info.plist"
+/usr/bin/codesign --force --sign - "$new_bundle"
+/usr/bin/codesign --verify --strict "$new_bundle"
+if [[ -d "$app_bundle" ]]; then mv "$app_bundle" "$staging/previous.app"; fi
+if ! mv "$new_bundle" "$app_bundle"; then
+    if [[ -d "$staging/previous.app" ]]; then
+        mv "$staging/previous.app" "$app_bundle" || {
+            trap - EXIT
+            printf 'Previous app remains at %s/previous.app\n' "$staging" >&2
+        }
+    fi
+    exit 1
+fi
+printf 'Built %s\n' "$app_bundle"
+if [[ "$mode" == --build-only || "$mode" == --release ]]; then exit 0; fi
+
+if [[ "$mode" == --debug ]]; then
+    exec lldb -- "$app_bundle/Contents/MacOS/$executable"
+fi
+/usr/bin/open -n "$app_bundle"
+case "$mode" in
+    --logs) exec /usr/bin/log stream --info --style compact --predicate "process == \"$executable\"" ;;
+    --telemetry) exec /usr/bin/log stream --info --style compact --predicate "subsystem == \"$bundle_id\"" ;;
+    --verify) sleep 1; /usr/bin/pgrep -x "$executable" ;;
+esac
