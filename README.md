@@ -155,8 +155,8 @@ A release is a DMG, `safari3000-VERSION.dmg`, with `safari3000.app` and an **App
 To package one locally:
 
 ```bash
-APP_VERSION=0.8.0 ./script/build_and_run.sh --release
-./script/package_release.sh 0.8.0 dist/safari3000.app dist/release --internal
+APP_VERSION=0.8.1 ./script/build_and_run.sh --release
+./script/package_release.sh 0.8.1 dist/safari3000.app dist/release --internal
 ```
 
 `--internal` signs with your local certificate, or ad hoc if there is none, and doesn't notarize. Gatekeeper blocks these builds on other Macs (see ["safari3000" Not Opened](#safari3000-not-opened)).

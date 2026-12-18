@@ -32,8 +32,9 @@ func pressGuardedSafariTabGroupCommand(
     }
     // AX reads of a background window work: check the edge before raising the window.
     if let resolved = resolveGroupsWithoutRaising(in: window) {
-        guard let target = adjacentGroupIndex(in: direction, currentIndex: resolved.state.selectedIndex,
-                                              groupCount: resolved.state.names.count) else {
+        let target = adjacentGroupIndex(in: direction, currentIndex: resolved.state.selectedIndex,
+                                        groupCount: resolved.state.names.count)
+        guard target != nil || leavesForUngroupedTabs(direction, from: resolved.state) else {
             completion(.boundary)
             return
         }
@@ -45,6 +46,11 @@ func pressGuardedSafariTabGroupCommand(
             }
             guard groupStateStillValid(resolved, origin: resolved.state.selectedIndex, in: window) else {
                 completion(.unavailable("Named groups changed while raising the window."))
+                return
+            }
+            guard let target else {
+                pressAndConfirmUngrouped(in: window, resolved: resolved,
+                                         isSessionActive: isSessionActive, completion: completion)
                 return
             }
             pressAndConfirm(direction, in: window, resolved: resolved, origin: resolved.state.selectedIndex,
@@ -71,6 +77,7 @@ func pressGuardedSafariTabGroupCommand(
             case .notInNamedGroup(let names):
                 // Safari lists the ungrouped tabs right before the first named group:
                 // "next" goes to the first group, "previous" is the edge (no wrapping).
+                // The reverse step is `leavesForUngroupedTabs`.
                 guard direction == .next, !names.isEmpty else {
                     completion(.boundary)
                     return
@@ -82,7 +89,12 @@ func pressGuardedSafariTabGroupCommand(
                 let resolved = ResolvedGroups(state: state, source: .picker)
                 guard let target = adjacentGroupIndex(in: direction, currentIndex: state.selectedIndex,
                                                       groupCount: state.names.count) else {
-                    completion(.boundary)
+                    if leavesForUngroupedTabs(direction, from: state) {
+                        pressAndConfirmUngrouped(in: window, resolved: resolved,
+                                                 isSessionActive: isSessionActive, completion: completion)
+                    } else {
+                        completion(.boundary)
+                    }
                     return
                 }
                 pressAndConfirm(direction, in: window, resolved: resolved, origin: state.selectedIndex,
@@ -90,6 +102,15 @@ func pressGuardedSafariTabGroupCommand(
             }
         }
     }
+}
+
+/// HUD label for the ungrouped tabs: Safari's picker names them after the tab count or a tab.
+let ungroupedTabsLabel = "Ungrouped Tabs"
+
+/// Safari lists the ungrouped tabs right before the first named group, so "previous"
+/// from the first group goes there. Every other step past the edge of the list is blocked.
+private func leavesForUngroupedTabs(_ direction: SwipeDirection, from state: SafariNamedGroupState) -> Bool {
+    direction == .previous && state.selectedIndex == 0 && !state.names.isEmpty
 }
 
 /// Check right before pressing: the state that was read must not differ from the real one.
@@ -191,6 +212,46 @@ private func pressAndConfirm(
         }
     }
 
+    verify(6, unmatchedPolls: 0)
+}
+
+/// "Previous" from the first named group into the ungrouped tabs. They have no name in the list,
+/// so the switch is confirmed when the window title matches no named group in two polls in a row.
+@MainActor
+private func pressAndConfirmUngrouped(
+    in window: AXUIElement,
+    resolved: ResolvedGroups,
+    isSessionActive: @escaping @MainActor () -> Bool,
+    completion: @escaping @MainActor (GuardedTabGroupAttempt) -> Void
+) {
+    let result = pressSafariTabGroupMenuCommand(.previous, in: window, shouldPress: {
+        isSessionActive() && groupStateStillValid(resolved, origin: 0, in: window) && isSessionActive()
+    })
+    switch result {
+    case .unavailable(let reason):
+        completion(.unavailable(reason))
+        return
+    case .rejected(let error):
+        completion(.unconfirmed("AXPress returned error \(error)."))
+        return
+    case .accepted:
+        break
+    }
+
+    @MainActor func verify(_ remaining: Int, unmatchedPolls: Int) {
+        guard isSessionActive() else { return }
+        let matched = matchGroup(title: safariWindowTitle(window) ?? "", names: resolved.state.names) != nil
+        let unmatched = matched ? 0 : unmatchedPolls + 1
+        if unmatched >= 2 {
+            completion(.confirmed(ungroupedTabsLabel))
+        } else if remaining > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(90)) {
+                verify(remaining - 1, unmatchedPolls: unmatched)
+            }
+        } else {
+            completion(.unconfirmed("Safari accepted AXPress, but the window title still points to a named group."))
+        }
+    }
     verify(6, unmatchedPolls: 0)
 }
 
