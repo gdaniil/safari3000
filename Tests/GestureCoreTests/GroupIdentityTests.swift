@@ -85,6 +85,13 @@ final class GroupIdentityTests: XCTestCase {
         XCTAssertEqual(pressOutcome(title: nil, names: names, origin: 1, target: 2), .inconsistent)
     }
 
+    func testPressOutcomeFromUngroupedTabs() {
+        let names = ["Work", "Home", "Play"]
+        XCTAssertEqual(pressOutcome(title: "Work — x", names: names, origin: nil, target: 0), .reached)
+        XCTAssertEqual(pressOutcome(title: "Start Page", names: names, origin: nil, target: 0), .pending)
+        XCTAssertEqual(pressOutcome(title: "Home — x", names: names, origin: nil, target: 0), .inconsistent)
+    }
+
     func testOnlyInconsistentOutcomeMarksCacheStale() {
         var cache = GroupOrderCache(names: ["Work", "Home"])
         cache.apply(.reached)

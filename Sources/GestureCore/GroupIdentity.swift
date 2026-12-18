@@ -41,7 +41,8 @@ public enum PressOutcome: Equatable, Sendable {
     case inconsistent
 }
 
-public func pressOutcome(title: String?, names: [String], origin: Int, target: Int) -> PressOutcome {
+/// `origin == nil` means the press started from the ungrouped tabs (a title that matches no name).
+public func pressOutcome(title: String?, names: [String], origin: Int?, target: Int) -> PressOutcome {
     let match = matchGroup(title: title ?? "", names: names)
     if match == target { return .reached }
     if match == origin { return .pending }

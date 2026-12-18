@@ -6,7 +6,7 @@ import GestureCore
 enum SafariPickerOutcome {
     case read(SafariNamedGroupState)
     /// The order was read, but the checkmark isn't on a named group (ungrouped tabs, or no checkmark).
-    case notInNamedGroup
+    case notInNamedGroup(names: [String])
     case unavailable(String)
 }
 
@@ -161,7 +161,7 @@ func readGroupsFromPicker(
             }
             SafariGroupOrderStore.update(names: reading.names, source: .picker)
             guard let index = merged.selectedIndex else {
-                finish(.notInNamedGroup, menu: menu)
+                finish(.notInNamedGroup(names: merged.names), menu: menu)
                 return
             }
             if let title = safariWindowTitle(window), let matched = matchGroup(title: title, names: merged.names),

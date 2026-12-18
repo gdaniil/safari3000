@@ -108,7 +108,7 @@ private func observeScroll(phase: NSEvent.Phase, location: CGPoint, x: Double, y
         state.initialInside = false
         state.startPoint = nil
         if let pointer = CGEvent(source: nil)?.location {
-            if case let .available(found) = inspectSafariGestureRegion(at: pointer),
+            if case let .available(found) = inspectSafariGestureRegion(at: pointer, requireVisibleRows: !state.guardNamedGroups),
                let pid = frontmostSafari()?.processIdentifier {
                 state.region = found
                 state.pid = pid

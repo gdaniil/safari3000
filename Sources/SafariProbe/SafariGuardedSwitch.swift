@@ -43,12 +43,12 @@ func pressGuardedSafariTabGroupCommand(
                 completion(.unavailable(failure))
                 return
             }
-            guard groupStateStillValid(resolved, in: window) else {
+            guard groupStateStillValid(resolved, origin: resolved.state.selectedIndex, in: window) else {
                 completion(.unavailable("Named groups changed while raising the window."))
                 return
             }
-            pressAndConfirm(direction, in: window, resolved: resolved, target: target,
-                            isSessionActive: isSessionActive, completion: completion)
+            pressAndConfirm(direction, in: window, resolved: resolved, origin: resolved.state.selectedIndex,
+                            target: target, isSessionActive: isSessionActive, completion: completion)
         }
         return
     }
@@ -68,8 +68,16 @@ func pressGuardedSafariTabGroupCommand(
             switch outcome {
             case .unavailable(let reason):
                 completion(.unavailable(reason))
-            case .notInNamedGroup:
-                completion(.unavailable("The current tabs are not in a named group; switching from them is not supported."))
+            case .notInNamedGroup(let names):
+                // Safari lists the ungrouped tabs right before the first named group:
+                // "next" goes to the first group, "previous" is the edge (no wrapping).
+                guard direction == .next, !names.isEmpty else {
+                    completion(.boundary)
+                    return
+                }
+                let resolved = ResolvedGroups(state: SafariNamedGroupState(names: names, selectedIndex: 0), source: .picker)
+                pressAndConfirm(direction, in: window, resolved: resolved, origin: nil, target: 0,
+                                isSessionActive: isSessionActive, completion: completion)
             case .read(let state):
                 let resolved = ResolvedGroups(state: state, source: .picker)
                 guard let target = adjacentGroupIndex(in: direction, currentIndex: state.selectedIndex,
@@ -77,27 +85,28 @@ func pressGuardedSafariTabGroupCommand(
                     completion(.boundary)
                     return
                 }
-                pressAndConfirm(direction, in: window, resolved: resolved, target: target,
-                                isSessionActive: isSessionActive, completion: completion)
+                pressAndConfirm(direction, in: window, resolved: resolved, origin: state.selectedIndex,
+                                target: target, isSessionActive: isSessionActive, completion: completion)
             }
         }
     }
 }
 
 /// Check right before pressing: the state that was read must not differ from the real one.
+/// `origin` is the current group, or nil for the ungrouped tabs.
 @MainActor
-private func groupStateStillValid(_ resolved: ResolvedGroups, in window: AXUIElement) -> Bool {
+private func groupStateStillValid(_ resolved: ResolvedGroups, origin: Int?, in window: AXUIElement) -> Bool {
     switch resolved.source {
     case .sidebar:
         guard let fresh = namedSafariGroups(in: window) else { return false }
-        return fresh.names == resolved.state.names && fresh.selectedIndex == resolved.state.selectedIndex
+        return fresh.names == resolved.state.names && fresh.selectedIndex == origin
     case .titleCache:
         let match = matchGroup(title: safariWindowTitle(window) ?? "", names: resolved.state.names)
-        return match == resolved.state.selectedIndex
+        return match == origin
     case .picker:
         // The menu just gave an authoritative answer; the title, if recognized, must not contradict it.
         guard let match = matchGroup(title: safariWindowTitle(window) ?? "", names: resolved.state.names) else { return true }
-        return match == resolved.state.selectedIndex
+        return match == origin
     }
 }
 
@@ -120,12 +129,13 @@ private func pressAndConfirm(
     _ direction: SwipeDirection,
     in window: AXUIElement,
     resolved: ResolvedGroups,
+    origin: Int?,
     target: Int,
     isSessionActive: @escaping @MainActor () -> Bool,
     completion: @escaping @MainActor (GuardedTabGroupAttempt) -> Void
 ) {
     let result = pressSafariTabGroupMenuCommand(direction, in: window, shouldPress: {
-        isSessionActive() && groupStateStillValid(resolved, in: window) && isSessionActive()
+        isSessionActive() && groupStateStillValid(resolved, origin: origin, in: window) && isSessionActive()
     })
     switch result {
     case .unavailable(let reason):
@@ -138,7 +148,8 @@ private func pressAndConfirm(
         break
     }
 
-    let titleBased = resolved.source != .sidebar
+    // Starting from the ungrouped tabs, an unmatched title is the starting point, not a sign of leaving the groups.
+    let titleBased = resolved.source != .sidebar && origin != nil
 
     @MainActor func verify(_ remaining: Int, unmatchedPolls: Int) {
         guard isSessionActive() else { return }
@@ -161,7 +172,7 @@ private func pressAndConfirm(
                 verify(remaining - 1, unmatchedPolls: unmatched)
             }
         } else {
-            completion(.unconfirmed(unconfirmedReason(resolved, target: target, in: window)))
+            completion(.unconfirmed(unconfirmedReason(resolved, origin: origin, target: target, in: window)))
         }
     }
 
@@ -186,13 +197,13 @@ private func pressAndConfirm(
 /// Unconfirmed outcome. For title-based sources, a title that matches neither the source
 /// nor the target group makes the cache suspect: the order or names have changed.
 @MainActor
-private func unconfirmedReason(_ resolved: ResolvedGroups, target: Int, in window: AXUIElement) -> String {
+private func unconfirmedReason(_ resolved: ResolvedGroups, origin: Int?, target: Int, in window: AXUIElement) -> String {
     switch resolved.source {
     case .sidebar:
         return "Safari accepted AXPress, but the expected row never became selected."
     case .titleCache, .picker:
         let outcome = pressOutcome(title: safariWindowTitle(window), names: resolved.state.names,
-                                   origin: resolved.state.selectedIndex, target: target)
+                                   origin: origin, target: target)
         SafariGroupOrderStore.apply(outcome)
         if outcome == .inconsistent {
             return "Safari accepted AXPress, but the window title matches no expected group; the group order cache was marked stale."
