@@ -107,3 +107,9 @@ For a `safari3000-VERSION.dmg` built by `./script/package_release.sh` or the **R
 6. **First launch.** No menu bar icon appears, the app runs from `/Applications`, and opening it again shows Settings.
 7. **Permissions.** Grant permissions to `/Applications/safari3000.app` as described in [README.md](README.md) and test one switch by swiping. For an ad hoc build, repeat after an update and make sure the permissions have to be granted again.
 8. **Update and uninstall.** Quit the app, replace it with the new version from the DMG and launch it. Then quit it and move it to the Bin.
+
+## In-app updates
+
+Run `CODESIGN_IDENTITY=- ./script/build_and_run.sh --build-only` and then `Tests/UpdateSmoke/run.sh` in a logged-in macOS session. The smoke test compiles the production update driver with an isolated delegate. It creates a temporary signing key, serves a signed feed and DMG over loopback, and checks that the new app actually launches after installation. No production key or Safari access is needed.
+
+For a real release, install the first updater-enabled build in Applications. Check that the Updates switch persists across restarts. With a newer release available, check the notes, choose Later, check again, cancel a download, then retry and choose Restart and Update. Confirm the new version in Settings and try another check. Verify Safari permissions and a swipe after the restart. With notifications allowed, check that selecting the background reminder opens Settings.

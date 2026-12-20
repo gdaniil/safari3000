@@ -75,6 +75,8 @@ struct SettingsView: View {
                     Text("Tab Bar")
                 }
 
+                UpdateSection()
+
                 Section {
                     ForEach(AppPermission.allCases) { permission in
                         permissionRow(permission)
@@ -85,7 +87,7 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
-            .scrollDisabled(true)
+            .frame(height: max(230, min(585, (NSScreen.main?.visibleFrame.height ?? 800) - 195)))
 
             footer
         }
@@ -97,34 +99,34 @@ struct SettingsView: View {
     // MARK: Header
 
     private var header: some View {
-        VStack(spacing: 10) {
+        HStack(spacing: 18) {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 72, height: 72)
                 .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
 
-            VStack(spacing: 2) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("safari3000")
                     .font(.system(size: 22, weight: .bold, design: .rounded))
                 Text("Swipe between Safari tab groups")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-            }
 
-            HStack(spacing: 8) {
-                statusPill
-                Button {
-                    withAnimation(.snappy) { status.togglePause() }
-                } label: {
-                    Label(status.isRunning ? "Pause" : "Resume",
-                          systemImage: status.isRunning ? "pause.fill" : "play.fill")
-                        .contentTransition(.symbolEffect(.replace))
+                HStack(spacing: 8) {
+                    statusPill
+                    Button {
+                        withAnimation(.snappy) { status.togglePause() }
+                    } label: {
+                        Label(status.isRunning ? "Pause" : "Resume",
+                              systemImage: status.isRunning ? "pause.fill" : "play.fill")
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .modifier(GlassButtonStyle(prominent: !status.isRunning))
+                    .controlSize(.large)
                 }
-                .modifier(GlassButtonStyle(prominent: !status.isRunning))
-                .controlSize(.large)
+                .padding(.top, 4)
             }
-            .padding(.top, 4)
         }
         .padding(.top, 36) // room for the transparent title bar
         .padding(.bottom, 4)
@@ -184,8 +186,6 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Runs in the background. Open the app again to bring this window back.")
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Version \(appVersion)")
-                    .foregroundStyle(.tertiary)
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -214,10 +214,6 @@ struct SettingsView: View {
         .ignoresSafeArea()
     }
 
-    private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
-    }
-
     private var statusColor: Color {
         if status.isRunning { return .green }
         if status.isPaused { return .orange }
@@ -226,7 +222,7 @@ struct SettingsView: View {
 }
 
 /// A System Settings-style row label: a colored icon tile, a title and an optional subtitle.
-private struct SettingsRowLabel: View {
+struct SettingsRowLabel: View {
     let title: String
     var subtitle: String?
     let symbol: String
@@ -260,7 +256,7 @@ private struct SettingsRowLabel: View {
 }
 
 /// Liquid Glass buttons on macOS 26+, bordered buttons before that.
-private struct GlassButtonStyle: ViewModifier {
+struct GlassButtonStyle: ViewModifier {
     let prominent: Bool
 
     func body(content: Content) -> some View {

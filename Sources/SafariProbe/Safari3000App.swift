@@ -56,6 +56,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         workspaceNotifications.addObserver(self, selector: #selector(workspaceWillSleep(_:)), name: NSWorkspace.willSleepNotification, object: nil)
         workspaceNotifications.addObserver(self, selector: #selector(activeAppChanged(_:)), name: NSWorkspace.didActivateApplicationNotification, object: nil)
         installMainMenu()
+        AppUpdates.shared.start()
         startIfAllowed()
 
         let permissions = PermissionStatusModel.shared

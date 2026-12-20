@@ -74,6 +74,7 @@ After you grant a permission, choose **Resume** in Settings or restart the app i
 Open **safari3000** again from Applications or Spotlight to show Settings. It has:
 
 - the current status and a **Pause / Resume** button;
+- an **Updates** section with the installed version, manual checks and a switch for daily checks;
 - **Show tab group name next to cursor** (on by default);
 - the shortcut to collapse and expand the tab column, and a switch to turn it off;
 - a short list of the permissions and their status;
@@ -102,7 +103,9 @@ The first swipe with the sidebar closed may briefly flash the picker menu. After
 
 ## Update and uninstall
 
-**Update:** quit safari3000 from Settings, download the new DMG and drag the app into Applications, replacing the old one. If you install a build that isn't notarized, run the [quarantine command](#safari3000-not-opened) again. macOS may ask for the permissions again after an update. If it does, remove the old safari3000 entries in Privacy & Security and add the app again.
+**Update from 0.9.0 onward.** Open Settings → Updates and choose **Check for Updates**. Expand **What’s New** to read the release notes. Choose **Update** to download and prepare the new version, then **Restart and Update**. Once prepared, the update can also install when you quit. Sparkle verifies the signed feed and disk image. The app checks GitHub Releases daily while running unless you disable automatic checks. Allow notifications to hear about a new version while the app runs in the background.
+
+**First update from 0.8.1 or earlier, or manual recovery.** Quit safari3000 from Settings, download the new DMG and drag the app into Applications, replacing the old one. If you install a build that isn't notarized, run the [quarantine command](#safari3000-not-opened) again. macOS may ask for the permissions again after an update. If it does, remove the old safari3000 entries in Privacy & Security and add the app again.
 
 **Uninstall:** quit safari3000 and move `/Applications/safari3000.app` to the Bin. You can also remove its entries from **Privacy & Security**.
 
@@ -150,13 +153,13 @@ The package also builds `safari-probe`, a command line tool for checking how Saf
 
 ## Releases
 
-A release is a DMG, `safari3000-VERSION.dmg`, with `safari3000.app` and an **Applications** shortcut inside, plus a `SHA256SUMS` file.
+A release includes a DMG, `safari3000-VERSION.dmg`, with `safari3000.app` and an **Applications** shortcut inside, plus `SHA256SUMS` and a signed `appcast.xml` for Sparkle.
 
-To package one locally:
+To build a local DMG without publishing a feed:
 
 ```bash
-APP_VERSION=0.8.1 ./script/build_and_run.sh --release
-./script/package_release.sh 0.8.1 dist/safari3000.app dist/release --internal
+APP_VERSION=0.9.0 ./script/build_and_run.sh --release
+./script/package_release.sh 0.9.0 dist/safari3000.app dist/release --internal
 ```
 
 `--internal` signs with your local certificate, or ad hoc if there is none, and doesn't notarize. Gatekeeper blocks these builds on other Macs (see ["safari3000" Not Opened](#safari3000-not-opened)).
@@ -167,3 +170,10 @@ For a public release, use `--developer-id 'Developer ID Application: …' --nota
 
 - **Swift CI** builds and tests the package on every push.
 - **Release** runs when you push a `vX.Y.Z` tag, or when you start it by hand. It tests, builds, packages the DMG and publishes a GitHub release. If these repository secrets are set, the release is signed with a Developer ID and notarized: `DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`, `DEVELOPER_ID_IDENTITY`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID`, `NOTARY_PASSWORD`. Without them, it builds an ad hoc signed DMG and logs a warning.
+
+
+### Signing updates
+
+Push a new, increasing `vX.Y.Z` tag. The Release workflow signs the final DMG and generates a signed feed using the repository Actions secret `SPARKLE_PRIVATE_KEY`. It includes the existing release body or the GitHub-generated notes at build time. Editing the release text later does not modify the signed feed. Publish all three assets together. The app reads [the latest stable feed](https://github.com/gdaniil/safari3000/releases/latest/download/appcast.xml). Before the first release with this asset, online checks will fail.
+
+The matching public key is in `Resources/SparklePublicKey.txt`. The original private key is in the maintainer’s macOS Keychain under the Sparkle account `com.gdaniil.safari3000`. Keep an encrypted backup. Never commit the private key or replace the pair without planning a migration for existing installations. Sparkle signatures are independent of Apple code signing. With ad hoc builds, macOS may require Safari Control and Input Monitoring again after updating.

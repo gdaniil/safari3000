@@ -9,7 +9,7 @@ esac
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 app_name='safari3000'
-app_version="${APP_VERSION:-0.8.1}"
+app_version="${APP_VERSION:-0.9.0}"
 [[ "$app_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf 'APP_VERSION must be numeric (for example 1.2.3).\n' >&2; exit 64; }
 executable='safari3000'
 bundle_id='com.gdaniil.safari3000'
@@ -17,7 +17,7 @@ dist_dir="$root_dir/dist"
 app_bundle="$dist_dir/$app_name.app"
 
 cd "$root_dir"
-if /usr/bin/pgrep -x "$executable" >/dev/null; then
+if [[ "$mode" != --build-only && "$mode" != --release ]] && /usr/bin/pgrep -x "$executable" >/dev/null; then
     /usr/bin/pkill -TERM -x "$executable" || true
     for attempt in 1 2 3 4 5 6 7 8 9 10; do
         if ! /usr/bin/pgrep -x "$executable" >/dev/null; then break; fi
@@ -56,18 +56,34 @@ cat > "$new_bundle/Contents/Info.plist" <<PLIST
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$app_version</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleVersion</key><string>$app_version</string>
+    <key>SUFeedURL</key><string>https://github.com/gdaniil/safari3000/releases/latest/download/appcast.xml</string>
+    <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUScheduledCheckInterval</key><integer>86400</integer>
+    <key>SUAllowsAutomaticUpdates</key><false/>
+    <key>SURequireFeedBundleIdentifier</key><true/>
+    <key>SURequireSignedFeed</key><true/>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>LSUIElement</key><true/>
 </dict>
 </plist>
 PLIST
+public_key=$(cat Resources/SparklePublicKey.txt)
+[[ "$public_key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || { echo "Invalid Sparkle public key" >&2; exit 1; }
+/usr/bin/plutil -insert SUPublicEDKey -string "$public_key" "$new_bundle/Contents/Info.plist"
+framework="$new_bundle/Contents/Frameworks/Sparkle.framework"
+mkdir -p "$new_bundle/Contents/Frameworks"
+/usr/bin/ditto .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$framework"
+install -m 644 .build/checkouts/Sparkle/LICENSE "$new_bundle/Contents/Resources/Sparkle-LICENSE.txt"
 /usr/bin/plutil -lint "$new_bundle/Contents/Info.plist"
 source "$root_dir/script/signing_identity.sh"
 sign_identity=$(resolve_signing_identity "$root_dir")
+source "$root_dir/script/sign_sparkle.sh"
+sign_sparkle "$new_bundle" "$sign_identity" --timestamp=none
 /usr/bin/codesign --force --timestamp=none --sign "$sign_identity" "$new_bundle"
-/usr/bin/codesign --verify --strict "$new_bundle"
+/usr/bin/codesign --verify --deep --strict "$new_bundle"
 if [[ -d "$app_bundle" ]]; then mv "$app_bundle" "$staging/previous.app"; fi
 if ! mv "$new_bundle" "$app_bundle"; then
     if [[ -d "$staging/previous.app" ]]; then

@@ -40,12 +40,15 @@ minimum=$(get LSMinimumSystemVersion)
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $version" "$plist"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/sign_sparkle.sh"
 if [[ "$mode" == --internal ]]; then
   source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/signing_identity.sh"
   internal_identity=$(resolve_signing_identity "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)")
+  sign_sparkle "$app" "$internal_identity" --timestamp=none
   /usr/bin/codesign --force --timestamp=none --sign "$internal_identity" "$app"
 else
   [[ "$identity" == 'Developer ID Application:'* ]] || { echo 'Expected a Developer ID Application identity.' >&2; exit 1; }
+  sign_sparkle "$app" "$identity" --options runtime --timestamp
   /usr/bin/codesign --force --options runtime --timestamp --sign "$identity" "$app"
 fi
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
