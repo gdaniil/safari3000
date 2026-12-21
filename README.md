@@ -71,21 +71,36 @@ After you grant a permission, choose **Resume** in Settings or restart the app i
 
 ## Settings
 
-Open **safari3000** again from Applications or Spotlight to show Settings. It has:
+Open **safari3000** again from Applications or Spotlight to show Settings. **General** contains:
 
 - the current status and a **Pause / Resume** button;
 - an **Updates** section with the installed version, manual checks and a switch for daily checks;
 - **Show tab group name next to cursor** (on by default);
-- the shortcut to collapse and expand the tab column;
 - a short list of the permissions and their status;
 - a **Quit safari3000** button.
+
+**Shortcuts** groups Safari actions by function. Click a field and press a key with ⌃, ⌥ or ⌘. Press Esc to cancel.
+
+| Action | Default |
+| --- | --- |
+| Collapse or expand the tab column | ⌃⌥⌘T |
+| Show or hide the sidebar | ⇧⌘L |
+| Next / previous tab group | ⇧⌘↓ / ⇧⌘↑ |
+| Next / previous tab | ⌃Tab / ⌃⇧Tab |
+| New window / private window | ⌘N / ⇧⌘N |
+| Go back / forward | ⌘[ / ⌘] |
+| Hard refresh (reload from origin) | ⌥⌘R |
+| Copy page link | Unassigned |
+| Show history / downloads | ⌘Y / ⌥⌘L |
+
+Safari handles its own defaults. Custom shortcuts work only when Safari is active and leave the original Safari commands available. Use the reset arrow to return to the default or the × to clear Copy Page Link. Group shortcuts follow Safari’s native group order. Copy Page Link writes the focused window’s address to the clipboard.
 
 ## Collapse the tab column
 
 Safari 27.3 has no command to hide the vertical tab column: **View → Always Show Tab Bar** is disabled in that layout, and ⇧⌘L only toggles the sidebar. safari3000 instead shrinks the column to its narrowest width (icons only) and widens it again.
 
 - Press **⌃⌥⌘T**. It acts on the focused Safari window.
-- To change the shortcut, click the field in **Settings** and press a new one. It needs at least one of ⌃, ⌥ or ⌘. The shortcut is only active while Safari is in front, so other apps can still use it.
+- To change the shortcut, click the field in **Settings → Shortcuts** and press a new one. It needs at least one of ⌃, ⌥ or ⌘. The shortcut is only active while Safari is in front, so other apps can still use it.
 - If the column is wider than 120 pt, safari3000 remembers its width and collapses it. Otherwise it expands it back to the remembered width (240 pt by default).
 - If it can't resize the column, you hear the system alert sound.
 
@@ -158,8 +173,8 @@ A release includes a DMG, `safari3000-VERSION.dmg`, with `safari3000.app` and an
 To build a local DMG without publishing a feed:
 
 ```bash
-APP_VERSION=0.9.3 ./script/build_and_run.sh --release
-./script/package_release.sh 0.9.3 dist/safari3000.app dist/release --internal
+APP_VERSION=1.0.0 ./script/build_and_run.sh --release
+./script/package_release.sh 1.0.0 dist/safari3000.app dist/release --internal
 ```
 
 `--internal` signs with your local certificate, or ad hoc if there is none, and doesn't notarize. Gatekeeper blocks these builds on other Macs (see ["safari3000" Not Opened](#safari3000-not-opened)).

@@ -12,7 +12,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     private var paused = false
     private var failure: String?
     private let tabBarCollapser = SafariTabBarCollapser()
-    private var tabBarHotKey: GlobalHotKey!
+    private let hotKeys = SafariHotKeys()
     private var tabBarNote: String?
     private var observers: [NSObjectProtocol] = []
     private var permissionsCancellable: AnyCancellable?
@@ -30,19 +30,16 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
             self.failure = "Input monitoring stopped; resume to retry"
             self.refreshMenu()
         })
-        tabBarHotKey = GlobalHotKey(shortcut: SafariTabBarSettings.shortcut) { [weak self] in
-            self?.toggleTabBar()
-        }
-        updateTabBarHotKey()
-        observers.append(NotificationCenter.default.addObserver(forName: .tabBarShortcutDidChange, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                if !self.tabBarHotKey.update(SafariTabBarSettings.shortcut) {
-                    self.log.warning("Could not register tab bar hot key with new shortcut")
-                }
-                self.updateTabBarHotKey()
-                self.refreshMenu()
+        hotKeys.perform = { [weak self] action in
+            if action == .tabBar {
+                self?.toggleTabBar()
+            } else if !performSafariShortcut(action) {
+                NSSound.beep()
             }
+        }
+        updateHotKeys()
+        observers.append(NotificationCenter.default.addObserver(forName: .shortcutsDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateHotKeys() }
         })
         observers.append(NotificationCenter.default.addObserver(forName: .appSettingsDidChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -77,6 +74,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     }
 
     private func permissionsChanged() {
+        updateHotKeys()
         if PermissionStatusModel.shared.allGranted, !paused, !monitor.isRunning {
             startIfAllowed()
         } else {
@@ -179,15 +177,14 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
             self.refreshMenu()
         }
     }
-    /// The shortcut is registered only while Safari is active.
-    private func updateTabBarHotKey() {
-        let safariActive = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == safariBundleIdentifier
-        if safariActive {
-            if !tabBarHotKey.register() { log.warning("Could not register tab bar hot key") }
-        } else {
-            tabBarHotKey.unregister()
+
+    private func updateHotKeys() {
+        let failures = hotKeys.refresh()
+        if frontmostSafari() != nil {
+            AppStatusModel.shared.unavailableShortcuts = failures
         }
     }
+
     @objc private func workspaceDidWake(_ notification: Notification) {
         guard !paused else { return }
         monitor.stop()
@@ -199,7 +196,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     }
     @objc private func activeAppChanged(_ notification: Notification) {
         if NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.Safari" { hud.dismiss() }
-        updateTabBarHotKey()
+        updateHotKeys()
     }
     @objc private func quit() { NSApp.terminate(nil) }
 
@@ -212,7 +209,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         monitor?.stop()
         hud.dismiss()
-        tabBarHotKey?.invalidate()
+        hotKeys.invalidate()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         permissionsCancellable = nil
         for token in observers { NotificationCenter.default.removeObserver(token) }

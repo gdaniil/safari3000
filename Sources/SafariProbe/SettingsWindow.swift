@@ -5,14 +5,26 @@ import SwiftUI
 @MainActor
 final class SettingsViewModel: ObservableObject {
     @Published var showGroupName: Bool { didSet { if showGroupName != oldValue { AppSettings.showGroupNameNearCursor = showGroupName; notify() } } }
-    @Published var shortcut: KeyboardShortcut { didSet { if shortcut != oldValue { SafariTabBarSettings.shortcut = shortcut } } }
+    @Published private(set) var shortcuts: [SafariShortcut: KeyboardShortcut] = [:]
+    @Published var conflict: String?
+
+    func binding(for action: SafariShortcut) -> Binding<KeyboardShortcut?> {
+        Binding(get: { self.shortcuts[action] }, set: { value in
+            if let value, let other = self.shortcuts.first(where: { $0.key != action && $0.value == value }) {
+                self.conflict = "\(value.display) is already assigned to “\(other.key.title)”."
+                return
+            }
+            AppStatusModel.shared.unavailableShortcuts.removeAll { $0 == action }
+            action.save(value)
+        })
+    }
 
     private var observers: [NSObjectProtocol] = []
 
     init() {
         showGroupName = AppSettings.showGroupNameNearCursor
-        shortcut = SafariTabBarSettings.shortcut
-        for name in [Notification.Name.appSettingsDidChange, .tabBarShortcutDidChange] {
+        reload()
+        for name in [Notification.Name.appSettingsDidChange, .shortcutsDidChange] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.reload() }
             })
@@ -22,7 +34,7 @@ final class SettingsViewModel: ObservableObject {
     /// Re-reads values from UserDefaults (the oldValue check avoids writing back and notifying).
     func reload() {
         showGroupName = AppSettings.showGroupNameNearCursor
-        shortcut = SafariTabBarSettings.shortcut
+        shortcuts = Dictionary(uniqueKeysWithValues: SafariShortcut.allCases.map { ($0, $0.shortcut) }).compactMapValues { $0 }
     }
 
     private func notify() {
@@ -34,112 +46,172 @@ struct SettingsView: View {
     @ObservedObject var model: SettingsViewModel
     @ObservedObject private var status = AppStatusModel.shared
     @ObservedObject private var permissions = PermissionStatusModel.shared
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private enum Pane: String, CaseIterable {
+        case general = "General", shortcuts = "Shortcuts"
+    }
+    @State private var pane = Pane.general
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            Form {
-                Section {
-                    Toggle(isOn: $model.showGroupName) {
-                        SettingsRowLabel(
-                            "Group name next to cursor",
-                            subtitle: "Shows which tab group you swiped to",
-                            symbol: "text.bubble.fill", tint: .blue
-                        )
-                    }
-                } header: {
-                    Text("General")
-                }
-
-                Section {
-                    LabeledContent {
-                        ShortcutRecorderView(shortcut: $model.shortcut, defaultShortcut: .defaultTabBar)
+            HStack(spacing: 4) {
+                ForEach(Pane.allCases, id: \.self) { item in
+                    Button {
+                        pane = item
                     } label: {
-                        SettingsRowLabel("Shortcut", symbol: "command", tint: .gray)
+                        VStack(spacing: 4) {
+                            Image(systemName: item == .general ? "gearshape.fill" : "keyboard")
+                                .font(.system(size: 21, weight: .medium))
+                                .frame(height: 24)
+                            Text(item.rawValue).font(.callout.weight(.medium))
+                        }
+                        .frame(width: 92, height: 58)
+                        .foregroundStyle(pane == item ? Color.primary : .secondary)
+                        .background(Color.white.opacity(pane == item ? 0.14 : 0), in: RoundedRectangle(cornerRadius: 12))
+                        .contentShape(Rectangle())
                     }
-                } header: {
-                    Text("Tab Bar")
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(pane == item ? .isSelected : [])
                 }
-
-                UpdateSection()
-
-                Section {
-                    ForEach(AppPermission.allCases) { permission in
-                        permissionRow(permission)
+            }
+            .padding(.top, 22)
+            .padding(.bottom, 8)
+            Divider()
+            Group {
+                switch pane {
+                case .general:
+                    VStack(spacing: 0) {
+                        generalForm
+                        footer
                     }
-                } header: {
-                    Text("Permissions")
+                case .shortcuts:
+                    shortcutsForm
                 }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
-            .frame(height: max(230, min(585, (NSScreen.main?.visibleFrame.height ?? 800) - 195)))
-
-            footer
+            .frame(height: max(320, min(612, (NSScreen.main?.visibleFrame.height ?? 800) - 130)))
         }
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
         .background(backdrop)
+        .alert("Shortcut Already in Use", isPresented: Binding(
+            get: { model.conflict != nil }, set: { if !$0 { model.conflict = nil } }
+        )) {
+            Button("OK") { model.conflict = nil }
+        } message: {
+            Text(model.conflict ?? "")
+        }
     }
 
-    // MARK: Header
+    private var generalForm: some View {
+        Form {
+            Section {
+                appStatusRow
+            }
 
-    private var header: some View {
-        HStack(spacing: 18) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 72, height: 72)
-                .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("safari3000")
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                Text("Swipe between Safari tab groups")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-
-                HStack(spacing: 8) {
-                    statusPill
-                    Button {
-                        withAnimation(.snappy) { status.togglePause() }
-                    } label: {
-                        Label(status.isRunning ? "Pause" : "Resume",
-                              systemImage: status.isRunning ? "pause.fill" : "play.fill")
-                            .contentTransition(.symbolEffect(.replace))
-                    }
-                    .modifier(GlassButtonStyle(prominent: !status.isRunning))
-                    .controlSize(.large)
+            Section {
+                Toggle(isOn: $model.showGroupName) {
+                    SettingsRowLabel(
+                        "Group name next to cursor",
+                        subtitle: "Shows which tab group you swiped to",
+                        symbol: "text.bubble.fill", tint: .blue
+                    )
                 }
-                .padding(.top, 4)
+            } header: {
+                Text("General")
+            }
+
+            UpdateSection()
+
+            Section {
+                ForEach(AppPermission.allCases) { permission in
+                    permissionRow(permission)
+                }
+            } header: {
+                Text("Permissions")
             }
         }
-        .padding(.top, 36) // room for the transparent title bar
-        .padding(.bottom, 4)
     }
 
-    private var statusPill: some View {
-        HStack(spacing: 7) {
-            Circle()
-                .fill(statusColor.gradient)
-                .frame(width: 8, height: 8)
-                .shadow(color: statusColor.opacity(0.8), radius: status.isRunning ? 4 : 0)
-                .phaseAnimator([false, true], trigger: status.isRunning) { dot, on in
-                    dot.scaleEffect(on && status.isRunning ? 1.25 : 1)
-                }
-            Text(status.statusText.isEmpty ? "Starting…" : status.statusText)
-                .font(.callout.weight(.medium))
-                .contentTransition(.opacity)
+    private var shortcutsForm: some View {
+        Form {
+            Section("Panels") {
+                shortcutRow(.tabBar, "rectangle.leadingthird.inset.filled", .indigo)
+                shortcutRow(.sidebar, "sidebar.left", .indigo)
+            }
+            Section("Windows") {
+                shortcutRow(.newWindow, "macwindow.badge.plus", .purple)
+                shortcutRow(.privateWindow, "eyeglasses", .purple)
+            }
+            Section("Tab Groups") {
+                shortcutRow(.nextGroup, "arrow.down", .teal)
+                shortcutRow(.previousGroup, "arrow.up", .teal)
+            }
+            Section("Tabs") {
+                shortcutRow(.nextTab, "arrow.right", .blue)
+                shortcutRow(.previousTab, "arrow.left", .blue)
+            }
+            Section("Navigation") {
+                shortcutRow(.goBack, "chevron.left", .orange)
+                shortcutRow(.goForward, "chevron.right", .orange)
+                shortcutRow(.hardRefresh, "arrow.clockwise", .orange)
+                shortcutRow(.copyLink, "link", .orange)
+            }
+            Section {
+                shortcutRow(.history, "clock.arrow.circlepath", .green)
+                shortcutRow(.downloads, "arrow.down.circle", .green)
+            } header: {
+                Text("History & Downloads")
+            } footer: {
+                Text("Shortcuts work while Safari is active. Click a field and press a key with ⌃, ⌥ or ⌘. Press Esc to cancel.")
+            }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 7)
-        .modifier(GlassCapsule(reduceTransparency: reduceTransparency))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Status: \(status.statusText)")
+    }
+
+    private func shortcutRow(_ action: SafariShortcut, _ symbol: String, _ tint: Color) -> some View {
+        LabeledContent {
+            ShortcutRecorderView(shortcut: model.binding(for: action), action: action)
+        } label: {
+            SettingsRowLabel(action.title,
+                subtitle: status.unavailableShortcuts.contains(action) ? "Unavailable. Try another shortcut." : nil,
+                symbol: symbol, tint: tint)
+        }
     }
 
     // MARK: Rows
+
+    private var appStatusRow: some View {
+        HStack(spacing: 10) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 32, height: 32)
+                .frame(width: 26, height: 26)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("safari3000")
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(statusColor.gradient)
+                        .frame(width: 7, height: 7)
+                    Text(status.statusText.isEmpty ? "Starting…" : status.statusText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.opacity)
+                }
+            }
+            Spacer(minLength: 0)
+            Button {
+                withAnimation(.snappy) { status.togglePause() }
+            } label: {
+                Label(status.isRunning ? "Pause" : "Resume",
+                      systemImage: status.isRunning ? "pause.fill" : "play.fill")
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .modifier(GlassButtonStyle(prominent: !status.isRunning))
+        }
+    }
 
     @ViewBuilder
     private func permissionRow(_ permission: AppPermission) -> some View {
@@ -262,20 +334,6 @@ struct GlassButtonStyle: ViewModifier {
 }
 
 /// A glass capsule on macOS 26+, material before that, solid when transparency is reduced.
-private struct GlassCapsule: ViewModifier {
-    let reduceTransparency: Bool
-
-    func body(content: Content) -> some View {
-        if reduceTransparency {
-            content.background(Color(nsColor: .controlBackgroundColor), in: Capsule())
-        } else if #available(macOS 26.0, *) {
-            content.glassEffect(.regular, in: Capsule())
-        } else {
-            content.background(.regularMaterial, in: Capsule())
-        }
-    }
-}
-
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     static let shared = SettingsWindowController()

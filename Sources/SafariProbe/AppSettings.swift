@@ -26,6 +26,7 @@ final class AppStatusModel: ObservableObject {
     @Published var statusText: String = ""
     @Published var isRunning: Bool = false
     @Published var isPaused: Bool = false
+    @Published var unavailableShortcuts: [SafariShortcut] = []
     var togglePause: () -> Void = {}
 }
 

@@ -1,64 +1,122 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Global hotkey via Carbon RegisterEventHotKey: needs no extra permissions.
-/// Registered only while Safari is active, so other apps keep the shortcut.
-@MainActor
-final class GlobalHotKey {
-    private(set) var keyCode: UInt32
-    private(set) var modifiers: UInt32
-    private let action: @MainActor () -> Void
-    private var hotKeyRef: EventHotKeyRef?
-    private var handlerRef: EventHandlerRef?
+enum SafariShortcut: UInt32, CaseIterable {
+    case tabBar = 1, sidebar, nextGroup, previousGroup, nextTab, previousTab, copyLink
+    case newWindow, privateWindow, hardRefresh, goBack, goForward, history, downloads
 
-    init(keyCode: UInt32, modifiers: UInt32, action: @escaping @MainActor () -> Void) {
-        self.keyCode = keyCode
-        self.modifiers = modifiers
-        self.action = action
-    }
-
-    convenience init(shortcut: KeyboardShortcut, action: @escaping @MainActor () -> Void) {
-        self.init(keyCode: shortcut.keyCode, modifiers: shortcut.carbonModifiers, action: action)
-    }
-
-    /// Changes the shortcut; if it was registered, re-registers with the new one (the handler stays).
-    @discardableResult
-    func update(_ shortcut: KeyboardShortcut) -> Bool {
-        let wasRegistered = isRegistered
-        unregister()
-        keyCode = shortcut.keyCode
-        modifiers = shortcut.carbonModifiers
-        return wasRegistered ? register() : true
-    }
-
-    var isRegistered: Bool { hotKeyRef != nil }
-
-    @discardableResult
-    func register() -> Bool {
-        guard hotKeyRef == nil else { return true }
-        if handlerRef == nil {
-            var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-            let status = InstallEventHandler(GetApplicationEventTarget(), { _, _, userData in
-                guard let userData else { return OSStatus(eventNotHandledErr) }
-                let hotKey = Unmanaged<GlobalHotKey>.fromOpaque(userData).takeUnretainedValue()
-                MainActor.assumeIsolated { hotKey.action() }
-                return noErr
-            }, 1, &spec, Unmanaged.passUnretained(self).toOpaque(), &handlerRef)
-            guard status == noErr else { return false }
+    var title: String {
+        switch self {
+        case .tabBar: "Collapse or Expand Tab Bar"
+        case .sidebar: "Show or Hide Sidebar"
+        case .nextGroup: "Next Tab Group"
+        case .previousGroup: "Previous Tab Group"
+        case .nextTab: "Next Tab"
+        case .previousTab: "Previous Tab"
+        case .copyLink: "Copy Page Link"
+        case .newWindow: "New Window"
+        case .privateWindow: "New Private Window"
+        case .hardRefresh: "Hard Refresh"
+        case .goBack: "Go Back"
+        case .goForward: "Go Forward"
+        case .history: "Show History"
+        case .downloads: "Show Downloads"
         }
-        let id = EventHotKeyID(signature: OSType(0x5353_5442), id: 1) // 'SSTB'
-        return RegisterEventHotKey(keyCode, modifiers, id, GetApplicationEventTarget(), 0, &hotKeyRef) == noErr
     }
 
-    func unregister() {
-        if let hotKeyRef { UnregisterEventHotKey(hotKeyRef) }
-        hotKeyRef = nil
+    var defaultShortcut: KeyboardShortcut? {
+        switch self {
+        case .tabBar: .defaultTabBar
+        case .sidebar: KeyboardShortcut(kVK_ANSI_L, shiftKey | cmdKey)
+        case .nextGroup: KeyboardShortcut(kVK_DownArrow, shiftKey | cmdKey)
+        case .previousGroup: KeyboardShortcut(kVK_UpArrow, shiftKey | cmdKey)
+        case .nextTab: KeyboardShortcut(kVK_Tab, controlKey)
+        case .previousTab: KeyboardShortcut(kVK_Tab, controlKey | shiftKey)
+        case .copyLink: nil
+        case .newWindow: KeyboardShortcut(kVK_ANSI_N, cmdKey)
+        case .privateWindow: KeyboardShortcut(kVK_ANSI_N, shiftKey | cmdKey)
+        case .hardRefresh: KeyboardShortcut(kVK_ANSI_R, optionKey | cmdKey)
+        case .goBack: KeyboardShortcut(kVK_ANSI_LeftBracket, cmdKey)
+        case .goForward: KeyboardShortcut(kVK_ANSI_RightBracket, cmdKey)
+        case .history: KeyboardShortcut(kVK_ANSI_Y, cmdKey)
+        case .downloads: KeyboardShortcut(kVK_ANSI_L, optionKey | cmdKey)
+        }
+    }
+
+    /// Safari already handles its defaults, including alternate tab shortcuts.
+    var shortcutToRegister: KeyboardShortcut? {
+        guard let shortcut, self == .tabBar || shortcut != defaultShortcut else { return nil }
+        return shortcut
+    }
+
+    // Keep the original tabBarShortcut key and JSON format.
+    var shortcut: KeyboardShortcut? {
+        let key = "\(self)Shortcut"
+        guard let data = UserDefaults.standard.data(forKey: key) else { return defaultShortcut }
+        return (try? JSONDecoder().decode(KeyboardShortcut.self, from: data)) ?? defaultShortcut
+    }
+
+    func save(_ value: KeyboardShortcut?) {
+        let key = "\(self)Shortcut"
+        if let value, value != defaultShortcut {
+            guard let data = try? JSONEncoder().encode(value) else { return }
+            UserDefaults.standard.set(data, forKey: key)
+        } else {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        NotificationCenter.default.post(name: .shortcutsDidChange, object: nil)
+    }
+}
+
+extension Notification.Name {
+    static let shortcutsDidChange = Notification.Name("safari3000.shortcutsDidChange")
+}
+
+/// One Carbon handler routes all registered combinations by action ID.
+@MainActor
+final class SafariHotKeys {
+    nonisolated private static let signature: OSType = 0x5353_5442 // SSTB
+    private var refs: [SafariShortcut: EventHotKeyRef] = [:]
+    private var handler: EventHandlerRef?
+    var perform: (SafariShortcut) -> Void = { _ in }
+
+    func refresh() -> [SafariShortcut] {
+        for ref in refs.values { UnregisterEventHotKey(ref) }
+        refs.removeAll()
+        guard frontmostSafari() != nil, safariAXTrusted() else { return [] }
+        if handler == nil {
+            var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+            InstallEventHandler(GetApplicationEventTarget(), { _, event, context in
+                var id = EventHotKeyID()
+                guard let context,
+                      GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                                        nil, MemoryLayout<EventHotKeyID>.size, nil, &id) == noErr,
+                      id.signature == SafariHotKeys.signature, let action = SafariShortcut(rawValue: id.id)
+                else { return OSStatus(eventNotHandledErr) }
+                let keys = Unmanaged<SafariHotKeys>.fromOpaque(context).takeUnretainedValue()
+                MainActor.assumeIsolated {
+                    if keys.refs[action] != nil, frontmostSafari() != nil { keys.perform(action) }
+                }
+                return noErr
+            }, 1, &spec, Unmanaged.passUnretained(self).toOpaque(), &handler)
+        }
+        return SafariShortcut.allCases.filter { action in
+            guard let shortcut = action.shortcutToRegister else { return false }
+            var ref: EventHotKeyRef?
+            let id = EventHotKeyID(signature: Self.signature, id: action.rawValue)
+            guard handler != nil,
+                  RegisterEventHotKey(shortcut.keyCode, shortcut.carbonModifiers, id,
+                                      GetApplicationEventTarget(), 0, &ref) == noErr else { return true }
+            refs[action] = ref
+            return false
+        }
     }
 
     func invalidate() {
-        unregister()
-        if let handlerRef { RemoveEventHandler(handlerRef) }
-        handlerRef = nil
+        for ref in refs.values { UnregisterEventHotKey(ref) }
+        refs.removeAll()
+        if let handler { RemoveEventHandler(handler) }
+        handler = nil
     }
 }
 
@@ -72,6 +130,10 @@ struct KeyboardShortcut: Codable, Equatable, Sendable {
         keyCode: UInt32(kVK_ANSI_T),
         carbonModifiers: UInt32(controlKey | optionKey | cmdKey)
     )
+
+    init(_ key: Int, _ modifiers: Int) {
+        self.init(keyCode: UInt32(key), carbonModifiers: UInt32(modifiers))
+    }
 
     init(keyCode: UInt32, carbonModifiers: UInt32) {
         self.keyCode = keyCode
@@ -90,6 +152,15 @@ struct KeyboardShortcut: Codable, Equatable, Sendable {
         self.init(keyCode: UInt32(event.keyCode), carbonModifiers: UInt32(modifiers))
     }
 
+    var eventFlags: CGEventFlags {
+        var flags: CGEventFlags = []
+        if carbonModifiers & UInt32(controlKey) != 0 { flags.insert(.maskControl) }
+        if carbonModifiers & UInt32(optionKey) != 0 { flags.insert(.maskAlternate) }
+        if carbonModifiers & UInt32(shiftKey) != 0 { flags.insert(.maskShift) }
+        if carbonModifiers & UInt32(cmdKey) != 0 { flags.insert(.maskCommand) }
+        return flags
+    }
+
     /// For example "⌃⌥⌘T".
     var display: String {
         var result = ""
@@ -101,7 +172,7 @@ struct KeyboardShortcut: Codable, Equatable, Sendable {
     }
 
     private static let specialKeys: [Int: String] = [
-        kVK_Space: "Space", kVK_Return: "↩", kVK_ANSI_KeypadEnter: "⌤", kVK_Tab: "⇥",
+        kVK_Space: "Space", kVK_Return: "↩", kVK_ANSI_KeypadEnter: "⌤", kVK_Tab: "Tab",
         kVK_Delete: "⌫", kVK_ForwardDelete: "⌦", kVK_Escape: "⎋",
         kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓",
         kVK_Home: "↖", kVK_End: "↘", kVK_PageUp: "⇞", kVK_PageDown: "⇟",
@@ -115,9 +186,9 @@ struct KeyboardShortcut: Codable, Equatable, Sendable {
         return "Key \(keyCode)"
     }
 
-    /// The key's character in the current keyboard layout, without modifiers.
+    /// The key's character in the ASCII-capable keyboard layout, without modifiers.
     private static func translate(keyCode: UInt32) -> String? {
-        guard let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+        guard let source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(),
               let raw = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return nil }
         let layoutData = Unmanaged<CFData>.fromOpaque(raw).takeUnretainedValue()
         guard let bytes = CFDataGetBytePtr(layoutData) else { return nil }

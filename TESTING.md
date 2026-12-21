@@ -91,7 +91,7 @@ Setup: **View → Tab Layout → Vertical**, tab column expanded.
 
 1. **Diagnostics.** Run `.build/debug/safari-probe ax --inspect-splitter` and activate Safari. Note the `TabBar` width, whether there is an `AXSplitter`, its `value` and `settable`, and `Mouse event posting allowed`. Repeat with the column collapsed to icons by hand.
 2. **One toggle from the CLI.** Run `.build/debug/safari-probe ax --toggle-tab-bar` twice. Expect: first the column collapses to icons, then it returns to its previous width. The output reports the new width.
-3. **App.** In Safari, press ⌃⌥⌘T twice. Expect the same, with the cursor staying in place. ⌃⌥⌘T isn't captured in other apps. In Settings → Tab Bar, verify that the shortcut field is always visible with no enable switch. Change the shortcut, relaunch and test the new combination in Safari, then reset it. Repeat after upgrading from 0.9.0 with the shortcut disabled and verify that the saved combination works.
+3. **App.** In Safari, press ⌃⌥⌘T twice. Expect the same, with the cursor staying in place. ⌃⌥⌘T isn't captured in other apps. In Settings → Shortcuts → Panels, verify that the shortcut field is always visible with no enable switch. Change the shortcut, relaunch and test the new combination in Safari, then reset it. Repeat after upgrading from 0.9.0 with the shortcut disabled and verify that the saved combination works.
 4. **Swipes on a collapsed column.** With the column collapsed, test switching groups by swiping over the icons.
 5. **Failure.** In the Separate or Compact layout, press ⌃⌥⌘T. Expect: the system alert sound, "vertical TabBar not found" as the reason in the app's menu, and no change to the window.
 
@@ -124,3 +124,11 @@ CODESIGN_IDENTITY=release Tests/UpdateSmoke/run.sh
 ```
 
 The first run tests migration from ad hoc signing. The second tests a subsequent update with the same certificate. Neither test requests Input Monitoring or verifies privacy permission retention. To verify that separately, grant the first consistently signed build access, update it in place with a second build, and check Safari Control, Input Monitoring, swipes and the tab bar shortcut.
+
+
+## Safari shortcuts
+
+1. Open General and Shortcuts. Check the defaults against the README and any existing custom tab bar binding. Verify that Esc cancels recording and switching panes stops it.
+2. Assign a custom key to Sidebar. Try the same key on Next Tab. Expect a conflict and unchanged assignments. Relaunch and verify persistence.
+3. In Safari, verify that both the custom binding and ⇧⌘L toggle the sidebar. Test both directions for groups and tabs with custom bindings. Check that the focused window changes even when the pointer is over a different window.
+4. Assign Copy Page Link and verify the full URL including query and fragment. Clear the binding. Reset each other action and verify the native keys still work and the custom keys are released outside Safari.

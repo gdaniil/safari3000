@@ -91,58 +91,62 @@ final class ShortcutRecorderController: ObservableObject {
 
 /// A shortcut recording field with a reset to the default.
 struct ShortcutRecorderView: View {
-    @Binding var shortcut: KeyboardShortcut
-    let defaultShortcut: KeyboardShortcut
+    @Binding var shortcut: KeyboardShortcut?
+    let action: SafariShortcut
 
     @StateObject private var controller = ShortcutRecorderController()
 
     var body: some View {
         HStack(spacing: 6) {
             field
-            if shortcut != defaultShortcut {
+            ZStack {
                 Button {
                     controller.stop()
-                    shortcut = defaultShortcut
+                    shortcut = action.defaultShortcut
                 } label: {
-                    Image(systemName: "arrow.counterclockwise")
+                    Image(systemName: action.defaultShortcut == nil ? "xmark.circle" : "arrow.counterclockwise")
                 }
                 .buttonStyle(.borderless)
-                .help("Reset to \(defaultShortcut.display)")
-                .accessibilityLabel("Reset shortcut")
+                .opacity(shortcut == action.defaultShortcut ? 0 : 1)
+                .disabled(shortcut == action.defaultShortcut)
+                .accessibilityHidden(shortcut == action.defaultShortcut)
+                .help(action.defaultShortcut.map { "Reset to \($0.display)" } ?? "Clear shortcut")
+                .accessibilityLabel(action.defaultShortcut == nil ? "Clear shortcut" : "Reset shortcut")
             }
+            .frame(width: 16)
         }
         .onDisappear { controller.stop() }
     }
 
     private var fieldText: String {
-        guard controller.isRecording else { return shortcut.display }
+        guard controller.isRecording else { return shortcut?.display ?? "Record Shortcut" }
         return controller.heldModifiers.isEmpty ? "Type shortcut…" : controller.heldModifiers + "…"
     }
 
     private var field: some View {
-        Text(fieldText)
-            .font(.system(.body, design: .rounded))
-            .foregroundStyle(controller.isRecording && controller.heldModifiers.isEmpty ? .secondary : .primary)
-            .frame(minWidth: 110)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(Color(nsColor: .controlBackgroundColor))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .strokeBorder(controller.isRecording ? Color.accentColor : Color(nsColor: .separatorColor),
-                                  lineWidth: controller.isRecording ? 2 : 1)
-            )
-            .contentShape(Rectangle())
-            .onTapGesture {
-                controller.start { shortcut = $0 }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Collapse/Expand Tab Bar shortcut")
-            .accessibilityValue(shortcut.display)
-            .accessibilityHint("Press to record a new shortcut")
-            .accessibilityAddTraits(.isButton)
+        Button {
+            controller.start { shortcut = $0 }
+        } label: {
+            Text(fieldText)
+                .font(.system(.body, design: .rounded))
+                .foregroundStyle(controller.heldModifiers.isEmpty && (controller.isRecording || shortcut == nil) ? .secondary : .primary)
+                .frame(minWidth: 110)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(Color(nsColor: .controlBackgroundColor))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .strokeBorder(controller.isRecording ? Color.accentColor : Color(nsColor: .separatorColor),
+                                      lineWidth: controller.isRecording ? 2 : 1)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(action.title) shortcut")
+        .accessibilityValue(controller.isRecording ? fieldText : shortcut?.display ?? "Unassigned")
+        .accessibilityHint("Press to record a new shortcut")
     }
 }

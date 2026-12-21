@@ -94,3 +94,44 @@ func pressSafariTabGroupMenuCommand(
     let action = AXUIElementPerformAction(command, kAXPressAction as CFString)
     return action == .success ? .accepted : .rejected(action.rawValue)
 }
+
+/// Resolve the destination at key-down, independently of the pointer location.
+@MainActor
+func performSafariShortcut(_ action: SafariShortcut) -> Bool {
+    guard let safari = frontmostSafari() else { return false }
+    let pid = safari.processIdentifier
+    let app = AX.safariApplication(pid: pid)
+    let focusedWindow = AX.element(app, kAXFocusedWindowAttribute)
+
+    switch action {
+    case .copyLink:
+        guard let window = focusedWindow, let document = AX.string(window, kAXDocumentAttribute),
+              let url = URL(string: document), url.scheme != nil,
+              frontmostSafari()?.processIdentifier == pid else { return false }
+        let board = NSPasteboard.general
+        board.clearContents()
+        return board.setString(document, forType: .string)
+    case .nextGroup, .previousGroup:
+        guard let window = focusedWindow else { return false }
+        let result = pressSafariTabGroupMenuCommand(action == .nextGroup ? .next : .previous, in: window)
+        if case .accepted = result { return true }
+        return false
+    case .sidebar, .nextTab, .previousTab, .newWindow, .privateWindow,
+         .hardRefresh, .goBack, .goForward, .history, .downloads:
+        // Safari accepts window creation and history even with no browser window open.
+        guard focusedWindow != nil || [.newWindow, .privateWindow, .history].contains(action),
+              let native = action.defaultShortcut else { return false }
+        let key = CGKeyCode(native.keyCode)
+        let flags = native.eventFlags
+        guard let down = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true),
+              let up = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: false),
+              frontmostSafari()?.processIdentifier == pid else { return false }
+        down.flags = flags
+        up.flags = flags
+        down.postToPid(pid)
+        up.postToPid(pid)
+        return true
+    case .tabBar:
+        return false // Handled by SafariTabBarCollapser.
+    }
+}
