@@ -9,7 +9,7 @@ esac
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 app_name='safari3000'
-app_version="${APP_VERSION:-0.9.1}"
+app_version="${APP_VERSION:-0.9.2}"
 [[ "$app_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf 'APP_VERSION must be numeric (for example 1.2.3).\n' >&2; exit 64; }
 executable='safari3000'
 bundle_id='com.gdaniil.safari3000'
@@ -83,6 +83,9 @@ sign_identity=$(resolve_signing_identity "$root_dir")
 source "$root_dir/script/sign_sparkle.sh"
 sign_sparkle "$new_bundle" "$sign_identity" --timestamp=none
 /usr/bin/codesign --force --timestamp=none --sign "$sign_identity" "$new_bundle"
+if [[ "${CODESIGN_IDENTITY:-}" == release ]]; then
+  verify_release_identity "$new_bundle" "$sign_identity"
+fi
 /usr/bin/codesign --verify --deep --strict "$new_bundle"
 if [[ -d "$app_bundle" ]]; then mv "$app_bundle" "$staging/previous.app"; fi
 if ! mv "$new_bundle" "$app_bundle"; then

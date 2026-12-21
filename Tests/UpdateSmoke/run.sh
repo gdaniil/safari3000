@@ -17,6 +17,10 @@ for i in {1..50}; do grep -q 'Serving HTTP' "$work/http.log" && break; sleep .1;
 port=$(awk '/Serving HTTP/{print $6; exit}' "$work/http.log")
 [[ "$port" =~ ^[0-9]+$ ]]
 url="http://127.0.0.1:$port"
+source script/sign_sparkle.sh
+source script/signing_identity.sh
+identity=-
+if [[ "${CODESIGN_IDENTITY:-}" == release ]]; then identity=$(resolve_signing_identity "$PWD"); fi
 for folder in client stage; do
     app="$work/$folder/safari3000.app"
     ditto dist/safari3000.app "$app"
@@ -30,7 +34,10 @@ for folder in client stage; do
     plutil -replace SUEnableAutomaticChecks -bool false "$plist"
     plutil -replace SUPublicEDKey -string "$(tail -1 "$work/keys")" "$plist"
     plutil -replace SUFeedURL -string "$url/appcast.xml" "$plist"
-    codesign --force --sign - "$app"
+    signer=$identity
+    if [[ "$folder" == client && "${FROM_ADHOC:-0}" == 1 ]]; then signer=-; fi
+    sign_sparkle "$app" "$signer" --timestamp=none
+    codesign --force --timestamp=none --sign "$signer" "$app"
 done
 dmg="$work/server/safari3000-0.9.1.dmg"
 hdiutil create -quiet -fs HFS+ -srcfolder "$work/stage" "$dmg"

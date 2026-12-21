@@ -123,7 +123,7 @@ This builds `dist/safari3000.app` and opens it. Options:
 - `--verify` opens the app and checks that the process started.
 - `--release` builds a universal (arm64 and x86_64) app without opening it. Set `APP_VERSION` to choose its version.
 
-The script signs the app with an Apple Development certificate, so macOS keeps its permissions across rebuilds. It uses, in order: the `CODESIGN_IDENTITY` environment variable; a `.signing-identity` file in the repository root holding a certificate name or SHA-1 (this file is git-ignored); or the only Apple Development certificate in your keychain. If it finds none, it signs ad hoc and warns you. macOS then asks for permissions again after every rebuild.
+For development the script chooses a local signing identity. It uses, in order: the `CODESIGN_IDENTITY` environment variable; a `.signing-identity` file in the repository root holding a certificate name or SHA-1 (this file is git-ignored); or the only Apple Development certificate in your keychain. If it finds none, it signs ad hoc and warns you. macOS may then ask for permissions after each rebuild.
 
 A locally built app isn't downloaded, so it has no quarantine tag and Gatekeeper doesn't block it. It still needs the [permissions](#permissions), granted to `dist/safari3000.app`.
 
@@ -158,8 +158,8 @@ A release includes a DMG, `safari3000-VERSION.dmg`, with `safari3000.app` and an
 To build a local DMG without publishing a feed:
 
 ```bash
-APP_VERSION=0.9.1 ./script/build_and_run.sh --release
-./script/package_release.sh 0.9.1 dist/safari3000.app dist/release --internal
+APP_VERSION=0.9.2 ./script/build_and_run.sh --release
+./script/package_release.sh 0.9.2 dist/safari3000.app dist/release --internal
 ```
 
 `--internal` signs with your local certificate, or ad hoc if there is none, and doesn't notarize. Gatekeeper blocks these builds on other Macs (see ["safari3000" Not Opened](#safari3000-not-opened)).
@@ -169,8 +169,16 @@ For a public release, use `--developer-id 'Developer ID Application: …' --nota
 ### GitHub Actions
 
 - **Swift CI** builds and tests the package on every push.
-- **Release** runs when you push a `vX.Y.Z` tag, or when you start it by hand. It tests, builds, packages the DMG and publishes a GitHub release. If these repository secrets are set, the release is signed with a Developer ID and notarized: `DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`, `DEVELOPER_ID_IDENTITY`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID`, `NOTARY_PASSWORD`. Without them, it builds an ad hoc signed DMG and logs a warning.
+- **Release** runs when you push a `vX.Y.Z` tag, or when you start it by hand. It tests, builds, packages the DMG and publishes a GitHub release. If these repository secrets are set, the release is signed with a Developer ID and notarized: `DEVELOPER_ID_CERT_P12_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`, `DEVELOPER_ID_IDENTITY`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID`, `NOTARY_PASSWORD`. Otherwise the workflow requires the self-signed release certificate described below. If the certificate is missing or does not match, publication stops.
 
+
+### Stable release identity
+
+For releases without Developer ID, the workflow imports the encrypted PKCS#12 from `RELEASE_CERT_P12_BASE64` using `RELEASE_CERT_PASSWORD` in a temporary keychain. It signs the embedded Sparkle components and app, then verifies the bundle identifier and leaf certificate against `Resources/ReleaseSigningIdentity.txt`. Only the public fingerprint belongs in Git. Keep an encrypted backup of the certificate and private key. Reissuing the certificate changes the identity even if its name stays the same.
+
+For local release builds with the release key in Keychain, set `export CODESIGN_IDENTITY=release` before **both** the build and packaging commands above. Ordinary development builds keep their local signing settings.
+
+Changing from ad hoc signing can require granting permissions again. Later builds share a stable code identity, but permission retention depends on macOS and must be tested separately. The self-signed certificate does not provide Apple notarization. Users do not need to install or trust the certificate.
 
 ### Signing updates
 

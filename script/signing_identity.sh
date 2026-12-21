@@ -2,7 +2,7 @@
 # Meant to be loaded with `source`. Picks the identity for codesign.
 #
 # Order of choice:
-#   1. $CODESIGN_IDENTITY (a name, a SHA-1, or "-" for ad hoc);
+#   1. $CODESIGN_IDENTITY ("release", a name, a SHA-1, or "-" for ad hoc);
 #   2. a .signing-identity file in the repository root (not committed): one line with a name or SHA-1;
 #   3. the only "Apple Development:" certificate in the keychain;
 #   4. ad hoc ("-") with a warning.
@@ -12,6 +12,15 @@
 
 resolve_signing_identity() {
     local root=$1 identity='' source='' available
+    # Self-signed identities are absent from find-identity -v. Pin the exact
+    # certificate and let codesign fail if its private key is unavailable.
+    if [[ "${CODESIGN_IDENTITY:-}" == release ]]; then
+        local fingerprint
+        fingerprint=$(cat "$root/Resources/ReleaseSigningIdentity.txt") || return 1
+        [[ "$fingerprint" =~ ^[0-9A-F]{40}$ ]] || { echo "Invalid release certificate fingerprint" >&2; return 1; }
+        printf '%s\n' "$fingerprint"
+        return
+    fi
     available=$(/usr/bin/security find-identity -v -p codesigning 2>/dev/null || true)
 
     if [[ -n "${CODESIGN_IDENTITY:-}" ]]; then
@@ -39,4 +48,16 @@ resolve_signing_identity() {
         identity=-
     fi
     printf '%s\n' "$identity"
+}
+
+verify_release_identity() {
+    local app=$1 fingerprint=$2
+    local expected="identifier \"com.gdaniil.safari3000\" and certificate leaf = H\"$fingerprint\""
+    /usr/bin/codesign --verify --strict -R="$expected" "$app"
+    local dr
+    dr=$(/usr/bin/codesign -d -r- "$app" 2>&1 | /usr/bin/sed -n 's/^designated => //p')
+    [[ -n "$dr" && "$dr" != *cdhash* && "$dr" == *"certificate leaf"* ]] || {
+        echo 'Missing a stable designated requirement' >&2
+        return 1
+    }
 }

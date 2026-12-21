@@ -46,6 +46,9 @@ if [[ "$mode" == --internal ]]; then
   internal_identity=$(resolve_signing_identity "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)")
   sign_sparkle "$app" "$internal_identity" --timestamp=none
   /usr/bin/codesign --force --timestamp=none --sign "$internal_identity" "$app"
+  if [[ "${CODESIGN_IDENTITY:-}" == release ]]; then
+    verify_release_identity "$app" "$internal_identity"
+  fi
 else
   [[ "$identity" == 'Developer ID Application:'* ]] || { echo 'Expected a Developer ID Application identity.' >&2; exit 1; }
   sign_sparkle "$app" "$identity" --options runtime --timestamp

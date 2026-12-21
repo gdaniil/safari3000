@@ -113,3 +113,14 @@ For a `safari3000-VERSION.dmg` built by `./script/package_release.sh` or the **R
 Run `CODESIGN_IDENTITY=- ./script/build_and_run.sh --build-only` and then `Tests/UpdateSmoke/run.sh` in a logged-in macOS session. The smoke test compiles the production update driver with an isolated delegate. It creates a temporary signing key, serves a signed feed and DMG over loopback, and checks that the new app actually launches after installation. No production key or Safari access is needed.
 
 For a real release, install the first updater-enabled build in Applications. Check that the Updates switch persists across restarts. With a newer release available, check the notes, choose Later, check again, cancel a download, then retry and choose Restart and Update. Confirm the new version in Settings and try another check. Verify Safari permissions and a swipe after the restart. With notifications allowed, check that selecting the background reminder opens Settings.
+
+### Release signing
+
+On a Mac with the pinned private key, run the following tests after building the app. Each run uses isolated test bundles and a temporary Sparkle key.
+
+```bash
+CODESIGN_IDENTITY=release FROM_ADHOC=1 Tests/UpdateSmoke/run.sh
+CODESIGN_IDENTITY=release Tests/UpdateSmoke/run.sh
+```
+
+The first run tests migration from ad hoc signing. The second tests a subsequent update with the same certificate. Neither test requests Input Monitoring or verifies privacy permission retention. To verify that separately, grant the first consistently signed build access, update it in place with a second build, and check Safari Control, Input Monitoring, swipes and the tab bar shortcut.
