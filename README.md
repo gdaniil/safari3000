@@ -95,6 +95,12 @@ Open **safari3000** again from Applications or Spotlight to show Settings. **Gen
 
 Safari handles its own defaults. Custom shortcuts work only when Safari is active and leave the original Safari commands available. Use the reset arrow to return to the default or the × to clear Copy Page Link. Group shortcuts follow Safari’s native group order. Copy Page Link writes the focused window’s address to the clipboard.
 
+## Expand tabs on hover
+
+Enable **Settings → General → Expand tabs on hover** (off by default). Hover over the collapsed vertical strip for 100 ms to expand Safari’s native tab bar to the remembered width. The page resizes with it. Move outside the expanded bar for 100 ms to restore its original width.
+
+A bar that was already open stays open. Manually resizing the bar or using the toggle shortcut takes precedence over hover. Hover uses Safari’s Accessibility divider directly and never moves the pointer.
+
 ## Collapse the tab column
 
 Safari 27.3 has no command to hide the vertical tab column: **View → Always Show Tab Bar** is disabled in that layout, and ⇧⌘L only toggles the sidebar. safari3000 instead shrinks the column to its narrowest width (icons only) and widens it again.
@@ -173,8 +179,8 @@ A release includes a DMG, `safari3000-VERSION.dmg`, with `safari3000.app` and an
 To build a local DMG without publishing a feed:
 
 ```bash
-APP_VERSION=1.0.0 ./script/build_and_run.sh --release
-./script/package_release.sh 1.0.0 dist/safari3000.app dist/release --internal
+APP_VERSION=1.1.0 ./script/build_and_run.sh --release
+./script/package_release.sh 1.1.0 dist/safari3000.app dist/release --internal
 ```
 
 `--internal` signs with your local certificate, or ad hoc if there is none, and doesn't notarize. Gatekeeper blocks these builds on other Macs (see ["safari3000" Not Opened](#safari3000-not-opened)).

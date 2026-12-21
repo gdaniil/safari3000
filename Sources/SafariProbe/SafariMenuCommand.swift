@@ -95,9 +95,35 @@ func pressSafariTabGroupMenuCommand(
     return action == .success ? .accepted : .rejected(action.rawValue)
 }
 
+private func safariPageLink(in window: AXUIElement) -> String? {
+    func address(_ value: CFTypeRef?) -> String? {
+        let text = (value as? URL)?.absoluteString ?? (value as? String)
+        guard let text, URL(string: text)?.scheme != nil else { return nil }
+        return text
+    }
+
+    if let document = address(AX.value(window, kAXDocumentAttribute)) { return document }
+
+    // Safari can expose the address only as an NSURL on the top-level web area.
+    // Skip tab buttons, sidebar lists and the page's own links and subframes.
+    var pending = [window]
+    for _ in 0..<100 {
+        guard let node = pending.popLast() else { break }
+        switch AX.role(node) {
+        case "AXWebArea":
+            return address(AX.value(node, kAXURLAttribute))
+        case "AXWindow", "AXSplitGroup", "AXTabGroup", "AXGroup", "AXScrollArea":
+            pending.append(contentsOf: AX.children(node).reversed())
+        default:
+            continue
+        }
+    }
+    return nil
+}
+
 /// Resolve the destination at key-down, independently of the pointer location.
 @MainActor
-func performSafariShortcut(_ action: SafariShortcut) -> Bool {
+func performSafariShortcut(_ action: SafariShortcut, onLinkCopied: (CGRect?) -> Void) -> Bool {
     guard let safari = frontmostSafari() else { return false }
     let pid = safari.processIdentifier
     let app = AX.safariApplication(pid: pid)
@@ -105,12 +131,15 @@ func performSafariShortcut(_ action: SafariShortcut) -> Bool {
 
     switch action {
     case .copyLink:
-        guard let window = focusedWindow, let document = AX.string(window, kAXDocumentAttribute),
-              let url = URL(string: document), url.scheme != nil,
-              frontmostSafari()?.processIdentifier == pid else { return false }
+        guard let window = focusedWindow, let document = safariPageLink(in: window),
+              frontmostSafari()?.processIdentifier == pid,
+              let current = AX.element(app, kAXFocusedWindowAttribute), CFEqual(current, window)
+        else { return false }
         let board = NSPasteboard.general
         board.clearContents()
-        return board.setString(document, forType: .string)
+        guard board.setString(document, forType: .string) else { return false }
+        onLinkCopied(AX.frame(of: window))
+        return true
     case .nextGroup, .previousGroup:
         guard let window = focusedWindow else { return false }
         let result = pressSafariTabGroupMenuCommand(action == .nextGroup ? .next : .previous, in: window)

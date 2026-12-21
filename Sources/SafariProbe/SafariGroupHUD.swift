@@ -37,28 +37,49 @@ final class SafariGroupHUD {
     }
 
     func show(groupName: String) {
-        dismissal?.cancel()
         let point = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }) ?? NSScreen.main else { return }
+        show(groupName, on: screen, cursor: point)
+    }
+
+    func showLinkCopied(windowFrame: CGRect?) {
+        let screens = NSScreen.screens
+        var target = NSScreen.main
+        if let frame = windowFrame, let primary = screens.first {
+            // Accessibility uses a top-left origin on the primary display.
+            let center = CGPoint(x: frame.midX, y: primary.frame.maxY - frame.midY)
+            target = screens.first { $0.frame.contains(center) } ?? target
+        }
+        guard let target else { return }
+        show("Link copied", on: target, cursor: nil)
+    }
+
+    private func show(_ text: String, on screen: NSScreen, cursor: CGPoint?) {
+        dismissal?.cancel()
         let bounds = screen.visibleFrame
         let font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        let measured = (groupName as NSString).size(withAttributes: [.font: font]).width
+        let measured = (text as NSString).size(withAttributes: [.font: font]).width
         let width = min(max(24 + ceil(measured), 48), max(1, bounds.width - 16), 400)
         let height = Self.pillHeight
-        // The label goes below and to the right of the cursor, but not past the screen edge.
-        let pillX = min(max(point.x + Self.cursorGap, bounds.minX + 8), bounds.maxX - width - 8)
-        let pillY = min(max(point.y - height - Self.cursorGap, bounds.minY + 8), bounds.maxY - height - 8)
+        let pillX, pillY: CGFloat
+        let anchor: UnitPoint
+        if let point = cursor {
+            pillX = min(max(point.x + Self.cursorGap, bounds.minX + 8), bounds.maxX - width - 8)
+            pillY = min(max(point.y - height - Self.cursorGap, bounds.minY + 8), bounds.maxY - height - 8)
+            anchor = UnitPoint(x: (point.x - pillX) / width, y: (pillY + height - point.y) / height)
+        } else {
+            pillX = bounds.maxX - width - 16
+            pillY = bounds.maxY - height - 16
+            anchor = .topTrailing
+        }
         let m = Self.margin
         let frame = NSRect(x: pillX - m, y: pillY - m, width: width + 2 * m, height: height + 2 * m)
-
-        // The cursor point in label coordinates (SwiftUI: origin at top left): the label grows from it and shrinks back into it.
-        let anchor = UnitPoint(x: (point.x - pillX) / width, y: (pillY + height - point.y) / height)
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
         var setup = Transaction()
         setup.disablesAnimations = true
         withTransaction(setup) {
-            model.name = groupName
+            model.name = text
             model.anchor = anchor
             model.reduceMotion = reduceMotion
         }

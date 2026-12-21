@@ -43,13 +43,19 @@ func safariWindow(containing point: CGPoint, app: AXUIElement) -> AXUIElement? {
     return nil
 }
 
+private func isVerticalTabBar(_ element: AXUIElement) -> Bool {
+    guard AX.identifier(element) == "TabBar?isSeparate=false" else { return false }
+    let role = AX.role(element)
+    return role == "AXOpaqueProviderGroup" || role == "AXTabGroup"
+}
+
 /// Cheap tab list frame: window -> the only AXSplitGroup -> TabBar, without reading rows.
 @MainActor
 func safariTabBarFrame(in window: AXUIElement) -> CGRect? {
     let splits = AX.children(window).filter { AX.role($0) == "AXSplitGroup" }
     guard splits.count == 1 else { return nil }
     let bars = AX.children(splits[0]).filter {
-        AX.role($0) == "AXOpaqueProviderGroup" && AX.identifier($0) == "TabBar?isSeparate=false"
+        isVerticalTabBar($0)
     }
     guard bars.count == 1 else { return nil }
     return AX.frame(of: bars[0])
@@ -73,12 +79,32 @@ func inspectSafariGestureRegion(at point: CGPoint, requireVisibleRows: Bool = tr
 
 @MainActor
 func safariGestureRegion(in window: AXUIElement, requireVisibleRows: Bool = true) -> SafariRegionInspection {
+    switch safariTabViewport(in: window) {
+    case let .unavailable(reason): return .unavailable(reason)
+    case let .available(bar, tabBarBounds):
+        return gestureRows(in: window, bar: bar, tabBarBounds: tabBarBounds, requireVisibleRows: requireVisibleRows)
+    }
+}
+
+enum SafariTabViewport {
+    case available(AXUIElement, CGRect)
+    case unavailable(String)
+}
+
+/// Read-only geometry shared by the gesture monitor and the hover reader.
+func safariTabViewport(in window: AXUIElement) -> SafariTabViewport {
     guard AX.role(window) == "AXWindow", let windowFrame = AX.frame(of: window) else {
         return .unavailable("window AX or geometry")
     }
     let windowChildren = AX.children(window)
     let splits = windowChildren.filter { AX.role($0) == "AXSplitGroup" }
-    let toolbars = windowChildren.filter { AX.role($0) == "AXToolbar" }
+    var toolbars = windowChildren.filter { AX.role($0) == "AXToolbar" }
+    if toolbars.isEmpty {
+        // Some windows wrap the toolbar in a title bar group beside the split group.
+        toolbars = windowChildren.filter { AX.role($0) == "AXGroup" }
+            .flatMap { AX.children($0) }
+            .filter { AX.role($0) == "AXToolbar" }
+    }
     // In full screen macOS moves the toolbar into a separate auto-hiding window, so the AXWindow
     // has no AXToolbar child. That's the only case where a missing toolbar is acceptable.
     let isFullScreen = AX.bool(window, "AXFullScreen") == true
@@ -91,7 +117,7 @@ func safariGestureRegion(in window: AXUIElement, requireVisibleRows: Bool = true
         toolbar = frame
     }
     let bars = AX.children(splits[0]).filter {
-        AX.role($0) == "AXOpaqueProviderGroup" && AX.identifier($0) == "TabBar?isSeparate=false"
+        isVerticalTabBar($0)
     }
     guard bars.count == 1, let barFrame = AX.frame(of: bars[0]), barFrame.height > barFrame.width else {
         return .unavailable("missing unique TabBar or geometry")
@@ -105,16 +131,22 @@ func safariGestureRegion(in window: AXUIElement, requireVisibleRows: Bool = true
         tabBarBounds = CGRect(x: tabBarBounds.minX, y: toolbar.maxY, width: tabBarBounds.width,
                               height: tabBarBounds.maxY - toolbar.maxY)
     }
+    return .available(bars[0], tabBarBounds)
+}
+
+@MainActor
+private func gestureRows(in window: AXUIElement, bar: AXUIElement, tabBarBounds: CGRect,
+                         requireVisibleRows: Bool) -> SafariRegionInspection {
     let context = SafariWindowRegistry.token(for: window)
     if !requireVisibleRows {
         return .available(SafariGestureRegion(window: window, context: context,
                                               bounds: tabBarBounds, tabBarBounds: tabBarBounds))
     }
-    let rows = AX.children(bars[0]).filter {
+    let rows = AX.children(bar).filter {
         AX.role($0) == "AXRadioButton" && (AX.identifier($0)?.hasPrefix("TabBarTab?") ?? false)
     }
     .compactMap { AX.frame(of: $0) }
-    .map { $0.intersection(barFrame).intersection(windowFrame) }
+    .map { $0.intersection(tabBarBounds) }
     .filter { !$0.isNull && !$0.isEmpty }
     guard !rows.isEmpty else { return .unavailable("no usable visible rows") }
     let sorted = rows.sorted { $0.minY < $1.minY }

@@ -2,6 +2,11 @@ import Foundation
 
 /// The app's user settings (UserDefaults).
 enum AppSettings {
+    static var expandTabsOnHover: Bool {
+        get { UserDefaults.standard.bool(forKey: "expandTabsOnHover") }
+        set { UserDefaults.standard.set(newValue, forKey: "expandTabsOnHover") }
+    }
+
     static let showGroupNameKey = "showGroupNameNearCursor"
     static let onboardingCompletedKey = "onboardingCompleted"
 

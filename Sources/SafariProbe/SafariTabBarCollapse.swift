@@ -36,7 +36,8 @@ enum SafariTabBarSettings {
 }
 
 private func isTabBar(_ element: AXUIElement) -> Bool {
-    AX.role(element) == "AXOpaqueProviderGroup" && (AX.identifier(element)?.hasPrefix("TabBar?") ?? false)
+    let role = AX.role(element)
+    return (role == "AXOpaqueProviderGroup" || role == "AXTabGroup") && (AX.identifier(element)?.hasPrefix("TabBar?") ?? false)
 }
 
 @MainActor
@@ -122,7 +123,7 @@ final class SafariTabBarCollapser {
             completion(result)
         }
 
-        let usedAX = setSplitter(layout, toWidth: target)
+        let usedAX = Self.setSplitter(layout, toWidth: target)
         verify(window: window, before: width, collapsing: collapsing, attempts: 6) { [weak self] result in
             guard let self else { return }
             if case .failed = result {
@@ -140,7 +141,7 @@ final class SafariTabBarCollapser {
     }
 
     /// Returns true if the call accepted the AXValue (this doesn't yet confirm the width changed).
-    private func setSplitter(_ layout: SafariTabBarLayout, toWidth width: Double) -> Bool {
+    static func setSplitter(_ layout: SafariTabBarLayout, toWidth width: Double) -> Bool {
         guard let splitter = layout.splitter, layout.splitterSettable, let current = layout.splitterValue else { return false }
         let value = splitterValue(forWidth: width, currentWidth: Double(layout.tabBarFrame.width), currentSplitterValue: current)
         return AXUIElementSetAttributeValue(splitter, kAXValueAttribute as CFString, NSNumber(value: value)) == .success

@@ -4,6 +4,13 @@ import SwiftUI
 /// Local copies of settings (UserDefaults isn't observable); setters write to storage and notify the delegate.
 @MainActor
 final class SettingsViewModel: ObservableObject {
+    @Published var expandTabsOnHover: Bool {
+        didSet {
+            guard expandTabsOnHover != oldValue else { return }
+            AppSettings.expandTabsOnHover = expandTabsOnHover
+            notify()
+        }
+    }
     @Published var showGroupName: Bool { didSet { if showGroupName != oldValue { AppSettings.showGroupNameNearCursor = showGroupName; notify() } } }
     @Published private(set) var shortcuts: [SafariShortcut: KeyboardShortcut] = [:]
     @Published var conflict: String?
@@ -22,6 +29,7 @@ final class SettingsViewModel: ObservableObject {
     private var observers: [NSObjectProtocol] = []
 
     init() {
+        expandTabsOnHover = AppSettings.expandTabsOnHover
         showGroupName = AppSettings.showGroupNameNearCursor
         reload()
         for name in [Notification.Name.appSettingsDidChange, .shortcutsDidChange] {
@@ -33,6 +41,7 @@ final class SettingsViewModel: ObservableObject {
 
     /// Re-reads values from UserDefaults (the oldValue check avoids writing back and notifying).
     func reload() {
+        expandTabsOnHover = AppSettings.expandTabsOnHover
         showGroupName = AppSettings.showGroupNameNearCursor
         shortcuts = Dictionary(uniqueKeysWithValues: SafariShortcut.allCases.map { ($0, $0.shortcut) }).compactMapValues { $0 }
     }
@@ -111,6 +120,13 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle(isOn: $model.expandTabsOnHover) {
+                    SettingsRowLabel(
+                        "Expand tabs on hover",
+                        subtitle: "Temporarily expands Safari’s collapsed tab bar",
+                        symbol: "sidebar.left", tint: .indigo
+                    )
+                }
                 Toggle(isOn: $model.showGroupName) {
                     SettingsRowLabel(
                         "Group name next to cursor",

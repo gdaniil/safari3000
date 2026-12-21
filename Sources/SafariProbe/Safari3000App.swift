@@ -11,6 +11,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     private var monitor: SafariSwipeMonitor!
     private var paused = false
     private var failure: String?
+    private let tabHover = SafariTabHover()
     private let tabBarCollapser = SafariTabBarCollapser()
     private let hotKeys = SafariHotKeys()
     private var tabBarNote: String?
@@ -33,7 +34,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         hotKeys.perform = { [weak self] action in
             if action == .tabBar {
                 self?.toggleTabBar()
-            } else if !performSafariShortcut(action) {
+            } else if let self, !performSafariShortcut(action, onLinkCopied: self.hud.showLinkCopied) {
                 NSSound.beep()
             }
         }
@@ -138,8 +139,12 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         refreshMenu()
     }
 
-    /// There is no menu bar item: state is shown only in the Settings window.
+    private func updateTabHover() {
+        tabHover.setEnabled(AppSettings.expandTabsOnHover && !paused && frontmostSafari() != nil && safariAXTrusted())
+    }
+
     private func refreshMenu() {
+        updateTabHover()
         let state = failure ?? (paused ? "Paused" : (monitor.isRunning ? "Active" : "Stopped"))
         let model = AppStatusModel.shared
         model.statusText = state
@@ -160,6 +165,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         }
     }
     private func toggleTabBar() {
+        tabHover.beginManualToggle()
         tabBarCollapser.toggle { [weak self] result in
             guard let self else { return }
             switch result {
@@ -191,10 +197,12 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         startIfAllowed()
     }
     @objc private func workspaceWillSleep(_ notification: Notification) {
+        tabHover.setEnabled(false)
         monitor.stop()
         hud.dismiss()
     }
     @objc private func activeAppChanged(_ notification: Notification) {
+        updateTabHover()
         if NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.Safari" { hud.dismiss() }
         updateHotKeys()
     }
@@ -207,6 +215,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        tabHover.setEnabled(false)
         monitor?.stop()
         hud.dismiss()
         hotKeys.invalidate()
