@@ -5,14 +5,12 @@ import SwiftUI
 @MainActor
 final class SettingsViewModel: ObservableObject {
     @Published var showGroupName: Bool { didSet { if showGroupName != oldValue { AppSettings.showGroupNameNearCursor = showGroupName; notify() } } }
-    @Published var hotKeyEnabled: Bool { didSet { if hotKeyEnabled != oldValue { SafariTabBarSettings.hotKeyEnabled = hotKeyEnabled; notify() } } }
     @Published var shortcut: KeyboardShortcut { didSet { if shortcut != oldValue { SafariTabBarSettings.shortcut = shortcut } } }
 
     private var observers: [NSObjectProtocol] = []
 
     init() {
         showGroupName = AppSettings.showGroupNameNearCursor
-        hotKeyEnabled = SafariTabBarSettings.hotKeyEnabled
         shortcut = SafariTabBarSettings.shortcut
         for name in [Notification.Name.appSettingsDidChange, .tabBarShortcutDidChange] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -24,7 +22,6 @@ final class SettingsViewModel: ObservableObject {
     /// Re-reads values from UserDefaults (the oldValue check avoids writing back and notifying).
     func reload() {
         showGroupName = AppSettings.showGroupNameNearCursor
-        hotKeyEnabled = SafariTabBarSettings.hotKeyEnabled
         shortcut = SafariTabBarSettings.shortcut
     }
 
@@ -56,20 +53,10 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle(isOn: $model.hotKeyEnabled.animation(.snappy)) {
-                        SettingsRowLabel(
-                            "Collapse/Expand shortcut",
-                            subtitle: "Works only while Safari is the active app",
-                            symbol: "sidebar.left", tint: .indigo
-                        )
-                    }
-                    if model.hotKeyEnabled {
-                        LabeledContent {
-                            ShortcutRecorderView(shortcut: $model.shortcut, defaultShortcut: .defaultTabBar)
-                        } label: {
-                            SettingsRowLabel("Shortcut", symbol: "command", tint: .gray)
-                        }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                    LabeledContent {
+                        ShortcutRecorderView(shortcut: $model.shortcut, defaultShortcut: .defaultTabBar)
+                    } label: {
+                        SettingsRowLabel("Shortcut", symbol: "command", tint: .gray)
                     }
                 } header: {
                     Text("Tab Bar")

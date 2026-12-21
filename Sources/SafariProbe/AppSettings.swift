@@ -30,6 +30,6 @@ final class AppStatusModel: ObservableObject {
 }
 
 extension Notification.Name {
-    /// Posted when the settings window changes flags (hotkey, picker reading, group name near cursor).
+    /// Posted when the settings window changes flags (picker reading, group name near cursor).
     static let appSettingsDidChange = Notification.Name("appSettingsDidChange")
 }

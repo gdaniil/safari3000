@@ -46,7 +46,6 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         })
         observers.append(NotificationCenter.default.addObserver(forName: .appSettingsDidChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.updateTabBarHotKey()
                 self?.refreshMenu()
             }
         })
@@ -183,7 +182,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     /// The shortcut is registered only while Safari is active.
     private func updateTabBarHotKey() {
         let safariActive = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == safariBundleIdentifier
-        if SafariTabBarSettings.hotKeyEnabled && safariActive {
+        if safariActive {
             if !tabBarHotKey.register() { log.warning("Could not register tab bar hot key") }
         } else {
             tabBarHotKey.unregister()

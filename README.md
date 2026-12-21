@@ -76,7 +76,7 @@ Open **safari3000** again from Applications or Spotlight to show Settings. It ha
 - the current status and a **Pause / Resume** button;
 - an **Updates** section with the installed version, manual checks and a switch for daily checks;
 - **Show tab group name next to cursor** (on by default);
-- the shortcut to collapse and expand the tab column, and a switch to turn it off;
+- the shortcut to collapse and expand the tab column;
 - a short list of the permissions and their status;
 - a **Quit safari3000** button.
 
@@ -158,8 +158,8 @@ A release includes a DMG, `safari3000-VERSION.dmg`, with `safari3000.app` and an
 To build a local DMG without publishing a feed:
 
 ```bash
-APP_VERSION=0.9.0 ./script/build_and_run.sh --release
-./script/package_release.sh 0.9.0 dist/safari3000.app dist/release --internal
+APP_VERSION=0.9.1 ./script/build_and_run.sh --release
+./script/package_release.sh 0.9.1 dist/safari3000.app dist/release --internal
 ```
 
 `--internal` signs with your local certificate, or ad hoc if there is none, and doesn't notarize. Gatekeeper blocks these builds on other Macs (see ["safari3000" Not Opened](#safari3000-not-opened)).

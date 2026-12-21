@@ -91,7 +91,7 @@ Setup: **View → Tab Layout → Vertical**, tab column expanded.
 
 1. **Diagnostics.** Run `.build/debug/safari-probe ax --inspect-splitter` and activate Safari. Note the `TabBar` width, whether there is an `AXSplitter`, its `value` and `settable`, and `Mouse event posting allowed`. Repeat with the column collapsed to icons by hand.
 2. **One toggle from the CLI.** Run `.build/debug/safari-probe ax --toggle-tab-bar` twice. Expect: first the column collapses to icons, then it returns to its previous width. The output reports the new width.
-3. **App.** In Safari, press ⌃⌥⌘T twice. Expect the same, with the cursor staying in place. ⌃⌥⌘T isn't captured in other apps. With the menu item turned off, the shortcut does nothing.
+3. **App.** In Safari, press ⌃⌥⌘T twice. Expect the same, with the cursor staying in place. ⌃⌥⌘T isn't captured in other apps. In Settings → Tab Bar, verify that the shortcut field is always visible with no enable switch. Change the shortcut, relaunch and test the new combination in Safari, then reset it. Repeat after upgrading from 0.9.0 with the shortcut disabled and verify that the saved combination works.
 4. **Swipes on a collapsed column.** With the column collapsed, test switching groups by swiping over the icons.
 5. **Failure.** In the Separate or Compact layout, press ⌃⌥⌘T. Expect: the system alert sound, "vertical TabBar not found" as the reason in the app's menu, and no change to the window.
 

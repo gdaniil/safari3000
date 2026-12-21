@@ -28,17 +28,10 @@ enum SafariTabBarToggleResult {
 
 enum SafariTabBarSettings {
     static let expandedWidthKey = "tabBarExpandedWidth"
-    static let hotKeyEnabledKey = "tabBarHotKeyEnabled"
 
     static var rememberedExpandedWidth: Double? {
         get { UserDefaults.standard.object(forKey: expandedWidthKey) as? Double }
         set { UserDefaults.standard.set(newValue, forKey: expandedWidthKey) }
-    }
-
-    /// The ⌃⌥⌘T hotkey. On by default.
-    static var hotKeyEnabled: Bool {
-        get { UserDefaults.standard.object(forKey: hotKeyEnabledKey) as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: hotKeyEnabledKey) }
     }
 
     static let shortcutKey = "tabBarShortcut"
