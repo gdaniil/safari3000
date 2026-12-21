@@ -144,7 +144,14 @@ struct SettingsView: View {
     @ViewBuilder
     private func permissionRow(_ permission: AppPermission) -> some View {
         let granted = permissions.granted[permission] == true
-        LabeledContent {
+        HStack(alignment: .center, spacing: 12) {
+            SettingsRowLabel(
+                permission.title,
+                subtitle: permission.purpose,
+                symbol: permission.systemImage,
+                tint: granted ? .green : .orange
+            )
+            Spacer(minLength: 0)
             if granted {
                 Label("Allowed", systemImage: "checkmark.circle.fill")
                     .font(.callout)
@@ -155,13 +162,6 @@ struct SettingsView: View {
                     .modifier(GlassButtonStyle(prominent: true))
                     .tint(.orange)
             }
-        } label: {
-            SettingsRowLabel(
-                permission.title,
-                subtitle: permission.purpose,
-                symbol: permission.systemImage,
-                tint: granted ? .green : .orange
-            )
         }
         .animation(.snappy, value: granted)
     }
