@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 
 enum SafariShortcut: UInt32, CaseIterable {
     case tabBar = 1, sidebar, nextGroup, previousGroup, nextTab, previousTab, copyLink
-    case newWindow, privateWindow, hardRefresh, goBack, goForward, history, downloads
+    case newWindow, privateWindow, hardRefresh, goBack, goForward, history, downloads, airPlay
 
     var title: String {
         switch self {
@@ -21,6 +21,7 @@ enum SafariShortcut: UInt32, CaseIterable {
         case .goForward: "Go Forward"
         case .history: "Show History"
         case .downloads: "Show Downloads"
+        case .airPlay: "AirPlay Video"
         }
     }
 
@@ -40,12 +41,14 @@ enum SafariShortcut: UInt32, CaseIterable {
         case .goForward: KeyboardShortcut(kVK_ANSI_RightBracket, cmdKey)
         case .history: KeyboardShortcut(kVK_ANSI_Y, cmdKey)
         case .downloads: KeyboardShortcut(kVK_ANSI_L, optionKey | cmdKey)
+        case .airPlay: KeyboardShortcut(kVK_ANSI_A, controlKey | optionKey | cmdKey)
         }
     }
 
     /// Safari already handles its defaults, including alternate tab shortcuts.
     var shortcutToRegister: KeyboardShortcut? {
-        guard let shortcut, self == .tabBar || shortcut != defaultShortcut else { return nil }
+        let isOwnAction = self == .tabBar || self == .airPlay
+        guard let shortcut, isOwnAction || shortcut != defaultShortcut else { return nil }
         return shortcut
     }
 

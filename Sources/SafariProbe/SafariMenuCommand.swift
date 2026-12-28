@@ -160,7 +160,7 @@ func performSafariShortcut(_ action: SafariShortcut, onLinkCopied: (CGRect?) -> 
         down.postToPid(pid)
         up.postToPid(pid)
         return true
-    case .tabBar:
-        return false // Handled by SafariTabBarCollapser.
+    case .tabBar, .airPlay:
+        return false // Handled by SafariTabBarCollapser and SafariAirPlay.
     }
 }

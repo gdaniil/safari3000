@@ -9,7 +9,7 @@ esac
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 app_name='safari3000'
-app_version="${APP_VERSION:-1.1.0}"
+app_version="${APP_VERSION:-1.2.0}"
 [[ "$app_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf 'APP_VERSION must be numeric (for example 1.2.3).\n' >&2; exit 64; }
 executable='safari3000'
 bundle_id='com.gdaniil.safari3000'
@@ -67,6 +67,7 @@ cat > "$new_bundle/Contents/Info.plist" <<PLIST
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>LSUIElement</key><true/>
+    <key>NSAppleEventsUsageDescription</key><string>safari3000 asks Safari to send the current video to AirPlay.</string>
 </dict>
 </plist>
 PLIST

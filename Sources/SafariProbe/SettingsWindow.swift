@@ -152,6 +152,9 @@ struct SettingsView: View {
 
     private var shortcutsForm: some View {
         Form {
+            Section("Video") {
+                shortcutRow(.airPlay, "airplayvideo", .pink)
+            }
             Section("Panels") {
                 shortcutRow(.tabBar, "rectangle.leadingthird.inset.filled", .indigo)
                 shortcutRow(.sidebar, "sidebar.left", .indigo)

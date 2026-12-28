@@ -14,6 +14,7 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
     private let tabHover = SafariTabHover()
     private let tabBarCollapser = SafariTabBarCollapser()
     private let hotKeys = SafariHotKeys()
+    private let airPlay = SafariAirPlay()
     private var tabBarNote: String?
     private var observers: [NSObjectProtocol] = []
     private var permissionsCancellable: AnyCancellable?
@@ -34,6 +35,9 @@ private final class Safari3000Delegate: NSObject, NSApplicationDelegate {
         hotKeys.perform = { [weak self] action in
             if action == .tabBar {
                 self?.toggleTabBar()
+            } else if action == .airPlay {
+                guard let self else { return }
+                self.airPlay.perform(notify: self.hud.showMessage)
             } else if let self, !performSafariShortcut(action, onLinkCopied: self.hud.showLinkCopied) {
                 NSSound.beep()
             }

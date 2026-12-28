@@ -43,6 +43,20 @@ final class SafariGroupHUD {
     }
 
     func showLinkCopied(windowFrame: CGRect?) {
+        show("Link copied", over: windowFrame)
+    }
+
+    /// Shows a short message over Safari's focused window.
+    func showMessage(_ text: String) {
+        var frame: CGRect?
+        if let safari = frontmostSafari() {
+            let app = AX.safariApplication(pid: safari.processIdentifier)
+            frame = AX.element(app, kAXFocusedWindowAttribute).flatMap { AX.frame(of: $0) }
+        }
+        show(text, over: frame)
+    }
+
+    private func show(_ text: String, over windowFrame: CGRect?) {
         let screens = NSScreen.screens
         var target = NSScreen.main
         if let frame = windowFrame, let primary = screens.first {
@@ -51,7 +65,7 @@ final class SafariGroupHUD {
             target = screens.first { $0.frame.contains(center) } ?? target
         }
         guard let target else { return }
-        show("Link copied", on: target, cursor: nil)
+        show(text, on: target, cursor: nil)
     }
 
     private func show(_ text: String, on screen: NSScreen, cursor: CGPoint?) {

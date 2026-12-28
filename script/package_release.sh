@@ -52,7 +52,9 @@ if [[ "$mode" == --internal ]]; then
 else
   [[ "$identity" == 'Developer ID Application:'* ]] || { echo 'Expected a Developer ID Application identity.' >&2; exit 1; }
   sign_sparkle "$app" "$identity" --options runtime --timestamp
-  /usr/bin/codesign --force --options runtime --timestamp --sign "$identity" "$app"
+  # The hardened runtime blocks Apple events to Safari without this entitlement.
+  /usr/bin/codesign --force --options runtime --timestamp \
+    --entitlements "$(dirname "${BASH_SOURCE[0]}")/../Resources/safari3000.entitlements" --sign "$identity" "$app"
 fi
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
 # DMG with the app, an /Applications symlink for drag-to-install and a styled window.

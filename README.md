@@ -9,6 +9,7 @@
 - Works with the **Show Sidebar** panel closed. You don't need to keep the sidebar open.
 - Shows the name of the new group next to the cursor once Safari confirms the switch.
 - Collapses the vertical tab column to icons and expands it again with a keyboard shortcut (**⌃⌥⌘T** by default).
+- Sends the video on the current page to AirPlay (**⌃⌥⌘A** by default), even when the site's player has no AirPlay button.
 
 ## Requirements
 
@@ -63,6 +64,8 @@ The permissions and their status are also listed in **Settings**.
 | **Safari control** | To read Safari's tab list and tab groups and to switch groups | **System Settings → Privacy & Security → System & App Protection Override**: click **+**, add `/Applications/safari3000.app`, then pick Safari in **Choose Apps** |
 | **Input Monitoring** | To see trackpad swipes over Safari's tab list. safari3000 only watches scroll events; it doesn't block or change them | **System Settings → Privacy & Security → Input Monitoring**: turn on **safari3000** |
 
+AirPlay Video needs two more, asked only when you use it; see [AirPlay Video](#airplay-video).
+
 Collapsing the tab column can also need **Accessibility** for safari3000, because it may drag the column divider with simulated mouse events.
 
 On macOS versions before 27.3, Safari control is granted under **Accessibility** or **Device Control and Data Access**, depending on the version. See [macOS 27.3 release notes](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes).
@@ -83,6 +86,7 @@ Open **safari3000** again from Applications or Spotlight to show Settings. **Gen
 
 | Action | Default |
 | --- | --- |
+| AirPlay video | ⌃⌥⌘A |
 | Collapse or expand the tab column | ⌃⌥⌘T |
 | Show or hide the sidebar | ⇧⌘L |
 | Next / previous tab group | ⇧⌘↓ / ⇧⌘↑ |
@@ -94,6 +98,24 @@ Open **safari3000** again from Applications or Spotlight to show Settings. **Gen
 | Show history / downloads | ⌘Y / ⌥⌘L |
 
 Safari handles its own defaults. Custom shortcuts work only when Safari is active and leave the original Safari commands available. Use the reset arrow to return to the default or the × to clear Copy Page Link. Group shortcuts follow Safari’s native group order. Copy Page Link writes the focused window’s address to the clipboard.
+
+## AirPlay Video
+
+Start the video, then press **⌃⌥⌘A**. safari3000 asks Safari for the AirPlay device list and puts an **AirPlay** button over the video for 10 seconds. If the list doesn't appear by itself, click the button: WebKit opens the list only during a real click.
+
+Set up once:
+
+1. **Safari → Settings → Advanced:** turn on **Show features for web developers**.
+2. **Safari → Settings → Developer:** turn on **Allow JavaScript from Apple Events**.
+3. Allow safari3000 to control Safari when macOS asks, or later under **System Settings → Privacy & Security → Automation**.
+
+The Safari setting applies to every app you allow to control Safari: any of them can then run scripts on your web pages. Turn it off if you stop using this shortcut.
+
+It can't work everywhere:
+
+- **Streams with no address of their own** (Media Source Extensions without an HLS fallback) can't play over AirPlay. safari3000 warns you. Use **Screen Mirroring** instead.
+- **Players embedded from another site** can't be reached. safari3000 opens the player in a new tab; press play there, then the shortcut again. Some players refuse to run on their own.
+- **Protected (DRM) video** may refuse AirPlay.
 
 ## Expand tabs on hover
 
@@ -179,8 +201,8 @@ A release includes a DMG, `safari3000-VERSION.dmg`, with `safari3000.app` and an
 To build a local DMG without publishing a feed:
 
 ```bash
-APP_VERSION=1.1.0 ./script/build_and_run.sh --release
-./script/package_release.sh 1.1.0 dist/safari3000.app dist/release --internal
+APP_VERSION=1.2.0 ./script/build_and_run.sh --release
+./script/package_release.sh 1.2.0 dist/safari3000.app dist/release --internal
 ```
 
 `--internal` signs with your local certificate, or ad hoc if there is none, and doesn't notarize. Gatekeeper blocks these builds on other Macs (see ["safari3000" Not Opened](#safari3000-not-opened)).

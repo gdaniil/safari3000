@@ -132,3 +132,16 @@ The first run tests migration from ad hoc signing. The second tests a subsequent
 2. Assign a custom key to Sidebar. Try the same key on Next Tab. Expect a conflict and unchanged assignments. Relaunch and verify persistence.
 3. In Safari, verify that both the custom binding and ⇧⌘L toggle the sidebar. Test both directions for groups and tabs with custom bindings. Check that the focused window changes even when the pointer is over a different window.
 4. Assign Copy Page Link and verify the full URL including query and fragment. Clear the binding. Reset each other action and verify the native keys still work and the custom keys are released outside Safari.
+
+## AirPlay Video
+
+Needs an AirPlay receiver, **Allow JavaScript from Apple Events** in Safari and Automation permission for safari3000. Start each video before pressing ⌃⌥⌘A.
+
+- A page with a plain MP4 or HLS video: the device list or the AirPlay button appears; the chosen device plays the video. Note whether the list opens without a click.
+- A custom player with no AirPlay button: same result.
+- An MSE-only player: the warning about the stream appears.
+- A player embedded from another site: it opens in a new tab.
+- A page with no video: a message and the alert sound.
+- With the Safari setting off, then with Automation denied: each shows its own instructions.
+
+Automated checks cover reply parsing only. Nothing here has been run against a real AirPlay receiver yet.
